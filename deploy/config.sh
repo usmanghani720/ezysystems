@@ -1,0 +1,11 @@
+# Shared settings for the deploy scripts. Override any value with an env var.
+PROJECT="${PROJECT:-bayoudigital-app}"
+ZONE="${ZONE:-us-central1-a}"
+REGION="${REGION:-us-central1}"
+VM_NAME="${VM_NAME:-bayoudigital-web}"
+MACHINE_TYPE="${MACHINE_TYPE:-e2-small}"
+APP_NAME="bayoudigital"
+APP_USER="deploy"
+APP_DIR="/var/www/${APP_NAME}"
+RUBY_VERSION="$(cat "$(dirname "${BASH_SOURCE[0]}")/../.ruby-version")"
+ENABLE_CRON="${ENABLE_CRON:-1}"

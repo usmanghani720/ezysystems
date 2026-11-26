@@ -1,0 +1,18 @@
+[Unit]
+Description=Puma for bayoudigital
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=deploy
+WorkingDirectory=/var/www/bayoudigital/current
+EnvironmentFile=/var/www/bayoudigital/shared/.env.server
+Environment=PORT=3000
+Environment=WEB_CONCURRENCY=2
+Environment=RAILS_MAX_THREADS=5
+ExecStart=/bin/bash -lc 'exec bundle exec puma -C config/puma.rb -b tcp://127.0.0.1:3000'
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

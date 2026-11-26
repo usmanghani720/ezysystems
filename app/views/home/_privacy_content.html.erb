@@ -4,7 +4,7 @@
   
     <h2>Introduction</h2>
     <p>
-      This Privacy Policy explains how Platform Legal Name collects, uses and shares personal data when operating as:
+      This Privacy Policy explains how <%= ENV['WEBSITE_COMPANY'] %> collects, uses and shares personal data when operating as:
     </p>
     <ul>
       <li>A platform provider</li>
@@ -96,7 +96,7 @@
       <li>Access to personal data</li>
       <li>Correction or deletion (subject to legal obligations)</li>
     </ul>
-    <p>Requests can be sent to: admin@synapro.net</p>
+    <p>Requests can be sent to: <%= ENV['WEBSITE_EMAIL'] %></p>
   
     <h2>Changes to This Policy</h2>
     <p>
@@ -108,8 +108,7 @@
       If you have any questions regarding this Privacy Policy or how we handle your data, please contact us at:
     </p>
     <ul>
-      <li>admin@synapro.net</li>
-      <li>1111b South Governors Ave STE 48450 Dover, DE US</li>
+      <li><%= ENV['WEBSITE_EMAIL'] %></li>
+      <li><%= ENV['WEBSITE_COMPANY'] %>, <%= ENV['WEBSITE_ADDRESS'] %></li>
     </ul>
   </section>
-  

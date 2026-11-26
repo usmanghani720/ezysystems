@@ -628,7 +628,7 @@
 </head>
 
 <%= render partial: "layouts/header" %>
-<div class="blog-page" id="ezysystem-blog">
+<div class="blog-page" id="<%= ENV['WEBSITE_NAME'].to_s.parameterize %>-blog">
   <div class="blog-shell">
 
     <!-- HERO -->
@@ -660,7 +660,7 @@
               Get a step-by-step walkthrough of <%= ENV['WEBSITE_NAME'] %> on desktop – including browser tips, performance
               settings and how to keep everything in sync with your mobile app.
             </p>
-            <a href="/blog/post/using-ezysystem-on-desktop" class="blog-latest-link">
+            <a href="/blog/post/using-<%= ENV['WEBSITE_NAME'].to_s.parameterize %>-on-desktop" class="blog-latest-link">
               Read guide →
             </a>
           </div>
@@ -701,7 +701,7 @@
               See which features the <%= ENV['WEBSITE_NAME'] %> team is developing right now, what’s recently shipped and
               how we prioritise improvements based on customer feedback.
             </p>
-            <a href="/blog/post/ezysystem-roadmap" class="blog-feature-link">Read article →</a>
+            <a href="/blog/post/<%= ENV['WEBSITE_NAME'].to_s.parameterize %>-roadmap" class="blog-feature-link">Read article →</a>
           </div>
           <div class="blog-feature-thumb" aria-hidden="true">
             <div class="blog-feature-thumb-inner">
@@ -725,7 +725,7 @@
                 Discover how <%= ENV['WEBSITE_NAME'] %>’s built-in email and SMS tools help you send professional campaigns,
                 without exporting lists or learning another platform.
               </p>
-              <a href="/blog/post/ezysystem-marketing-tools" class="blog-card-link">Read article →</a>
+              <a href="/blog/post/<%= ENV['WEBSITE_NAME'].to_s.parameterize %>-marketing-tools" class="blog-card-link">Read article →</a>
             </div>
             <div class="blog-card-meta">
               <span>Category: Product &amp; marketing</span>

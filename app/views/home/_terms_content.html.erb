@@ -4,7 +4,7 @@
   <h2>Introduction</h2>
   <p>
     These Terms of Service (“Terms”) govern access to and use of the website,
-    platform and services operated by Platform Legal Name (“Platform”, “we”,
+    platform and services operated by <%= ENV['WEBSITE_COMPANY'] %> (“Platform”, “we”,
     “us” or “our”).
   </p>
   <p>
@@ -137,7 +137,7 @@
     If you have any questions regarding these Terms, please contact us at:
   </p>
   <ul>
-    <li>admin@nitzig.net</li>
-    <li>nitzig, LLC 2810 N Church St #91462 Wilmington, DE 19802</li>
+    <li><%= ENV['WEBSITE_EMAIL'] %></li>
+    <li><%= ENV['WEBSITE_COMPANY'] %>, <%= ENV['WEBSITE_ADDRESS'] %></li>
   </ul>
 </section>
