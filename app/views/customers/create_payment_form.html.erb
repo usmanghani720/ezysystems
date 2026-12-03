@@ -32,15 +32,16 @@
                       class="form-control"
                       style="width: 100%"
                       placeholder="Shipping Address"
+                      value="<%= format_stripe_address(@stripe_customer['address']) %>"
                     />
                     <br/>
                     <textarea id="description" name="description" class="form-control" style="width: 100%" placeholder="Description" rows="5"></textarea>
-                    <input type="hidden" id="shipping_line1" name="shipping_line1">
-                    <input type="hidden" id="shipping_city" name="shipping_city">
-                    <input type="hidden" id="shipping_state" name="shipping_state">
-                    <input type="hidden" id="shipping_postal_code" name="shipping_postal_code">
-                    <input type="hidden" id="shipping_country" name="shipping_country">
-                    <input type="hidden" id="shipping_name" name="shipping_name">
+                    <input type="hidden" id="shipping_line1" name="shipping_line1" value="<%= @stripe_customer.dig('address', 'line1') %>">
+                    <input type="hidden" id="shipping_city" name="shipping_city" value="<%= @stripe_customer.dig('address', 'city') %>">
+                    <input type="hidden" id="shipping_state" name="shipping_state" value="<%= @stripe_customer.dig('address', 'state') %>">
+                    <input type="hidden" id="shipping_postal_code" name="shipping_postal_code" value="<%= @stripe_customer.dig('address', 'postal_code') %>">
+                    <input type="hidden" id="shipping_country" name="shipping_country" value="<%= @stripe_customer.dig('address', 'country') %>">
+                    <input type="hidden" id="shipping_name" name="shipping_name" value="<%= @stripe_customer['name'] %>">
                     <%= submit_tag 'Make Payment',:class=>"btn btn-block btn-info",:style=>"display:inline;" %>
                 <% end %>
               <% else %>
@@ -52,15 +53,16 @@
                       class="form-control"
                       style="width: 100%"
                       placeholder="Shipping Address"
+                      value="<%= format_stripe_address(@stripe_customer['address']) %>"
                     />
                     <br/>
                     <textarea id="description" name="description" class="form-control" style="width: 100%" placeholder="Description" rows="5"></textarea>
-                    <input type="hidden" id="shipping_line1" name="shipping_line1">
-                    <input type="hidden" id="shipping_city" name="shipping_city">
-                    <input type="hidden" id="shipping_state" name="shipping_state">
-                    <input type="hidden" id="shipping_postal_code" name="shipping_postal_code">
-                    <input type="hidden" id="shipping_country" name="shipping_country">
-                    <input type="hidden" id="shipping_name" name="shipping_name">
+                    <input type="hidden" id="shipping_line1" name="shipping_line1" value="<%= @stripe_customer.dig('address', 'line1') %>">
+                    <input type="hidden" id="shipping_city" name="shipping_city" value="<%= @stripe_customer.dig('address', 'city') %>">
+                    <input type="hidden" id="shipping_state" name="shipping_state" value="<%= @stripe_customer.dig('address', 'state') %>">
+                    <input type="hidden" id="shipping_postal_code" name="shipping_postal_code" value="<%= @stripe_customer.dig('address', 'postal_code') %>">
+                    <input type="hidden" id="shipping_country" name="shipping_country" value="<%= @stripe_customer.dig('address', 'country') %>">
+                    <input type="hidden" id="shipping_name" name="shipping_name" value="<%= @stripe_customer['name'] %>">
                     <%= submit_tag 'Make Payment',:class=>"btn btn-block btn-info",:style=>"display:inline;" %>
                 <% end %>
               <% end %>
@@ -114,6 +116,7 @@
                         class="form-control"
                         style="width: 100%"
                         placeholder="Shipping Address"
+                        value="<%= format_stripe_address(@stripe_customer['address']) %>"
                   />
                 </div>
 
@@ -124,12 +127,12 @@
                             placeholder="Description"
                             rows="5"></textarea>
                 </div>
-                <input type="hidden" id="shipping" name="shipping">
-                <input type="hidden" id="shipping_line1" name="shipping_line1">
-                <input type="hidden" id="shipping_city" name="shipping_city">
-                <input type="hidden" id="shipping_state" name="shipping_state">
-                <input type="hidden" id="shipping_postal_code" name="shipping_postal_code">
-                <input type="hidden" id="shipping_country" name="shipping_country">
+                <input type="hidden" id="shipping" name="shipping" value="<%= format_stripe_address(@stripe_customer['address']) %>">
+                <input type="hidden" id="shipping_line1" name="shipping_line1" value="<%= @stripe_customer.dig('address', 'line1') %>">
+                <input type="hidden" id="shipping_city" name="shipping_city" value="<%= @stripe_customer.dig('address', 'city') %>">
+                <input type="hidden" id="shipping_state" name="shipping_state" value="<%= @stripe_customer.dig('address', 'state') %>">
+                <input type="hidden" id="shipping_postal_code" name="shipping_postal_code" value="<%= @stripe_customer.dig('address', 'postal_code') %>">
+                <input type="hidden" id="shipping_country" name="shipping_country" value="<%= @stripe_customer.dig('address', 'country') %>">
 
                 <button id="charge-button"
                         class="btn btn-block btn-info"
@@ -185,6 +188,7 @@
                         class="form-control"
                         style="width: 100%"
                         placeholder="Shipping Address"
+                        value="<%= format_stripe_address(@stripe_customer['address']) %>"
                   />
                 </div>
 
@@ -195,12 +199,12 @@
                             placeholder="Description"
                             rows="5"></textarea>
                 </div>
-                <input type="hidden" id="shipping" name="shipping">
-                <input type="hidden" id="shipping_line1" name="shipping_line1">
-                <input type="hidden" id="shipping_city" name="shipping_city">
-                <input type="hidden" id="shipping_state" name="shipping_state">
-                <input type="hidden" id="shipping_postal_code" name="shipping_postal_code">
-                <input type="hidden" id="shipping_country" name="shipping_country">
+                <input type="hidden" id="shipping" name="shipping" value="<%= format_stripe_address(@stripe_customer['address']) %>">
+                <input type="hidden" id="shipping_line1" name="shipping_line1" value="<%= @stripe_customer.dig('address', 'line1') %>">
+                <input type="hidden" id="shipping_city" name="shipping_city" value="<%= @stripe_customer.dig('address', 'city') %>">
+                <input type="hidden" id="shipping_state" name="shipping_state" value="<%= @stripe_customer.dig('address', 'state') %>">
+                <input type="hidden" id="shipping_postal_code" name="shipping_postal_code" value="<%= @stripe_customer.dig('address', 'postal_code') %>">
+                <input type="hidden" id="shipping_country" name="shipping_country" value="<%= @stripe_customer.dig('address', 'country') %>">
 
                 <button id="charge-button"
                         class="btn btn-block btn-info"
@@ -277,7 +281,7 @@
             body: JSON.stringify({
               customer_id: "<%= @customer.id %>",
               amount:      amount,
-              shipping_name: document.getElementById('shipping').value,
+              shipping_name: "<%= @stripe_customer['name'] %>",
               shipping_line1: document.getElementById("shipping_line1").value,
               shipping_city: document.getElementById("shipping_city").value,
               shipping_state: document.getElementById("shipping_state").value,
@@ -388,7 +392,7 @@
             body: JSON.stringify({
               customer_id: "<%= @user.id %>",
               amount:      amount,
-              shipping_name: document.getElementById('shipping').value,
+              shipping_name: "<%= @stripe_customer['name'] %>",
               shipping_line1: document.getElementById("shipping_line1").value,
               shipping_city: document.getElementById("shipping_city").value,
               shipping_state: document.getElementById("shipping_state").value,
