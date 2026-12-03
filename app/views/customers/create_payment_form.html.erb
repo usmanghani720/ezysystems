@@ -5,25 +5,6 @@
 <script src="https://cdn.datatables.net/1.10.25/js/dataTables.bootstrap.min.js"></script>
 
 
-<%
-  # Fallback: use Stripe address if available, otherwise use local DB address
-  if @customer.present? && cookies[:transaction_type] == "customer"
-    _billing_name    = @stripe_customer['name'].presence || @customer.try(:name)
-    _billing_line1   = @stripe_customer.dig('address', 'line1').presence || @customer.try(:line1)
-    _billing_city    = @stripe_customer.dig('address', 'city').presence || @customer.try(:city)
-    _billing_state   = @stripe_customer.dig('address', 'state').presence || @customer.try(:state)
-    _billing_postal  = @stripe_customer.dig('address', 'postal_code').presence || @customer.try(:postal_code)
-    _billing_country = @stripe_customer.dig('address', 'country').presence || @customer.try(:country)
-  else
-    _billing_name    = @stripe_customer['name'].presence || @user.try(:name)
-    _billing_line1   = @stripe_customer.dig('address', 'line1').presence
-    _billing_city    = @stripe_customer.dig('address', 'city').presence
-    _billing_state   = @stripe_customer.dig('address', 'state').presence
-    _billing_postal  = @stripe_customer.dig('address', 'postal_code').presence
-    _billing_country = @stripe_customer.dig('address', 'country').presence
-  end
-  _billing_display = [_billing_line1, _billing_city, _billing_state, _billing_postal, _billing_country].compact.reject(&:blank?).join(', ')
-%>
 <% if params[:cvc].blank? %>
 <div class="content-wrapper tables-data-page">
   <!-- Content Header (Page header) -->
@@ -51,16 +32,15 @@
                       class="form-control"
                       style="width: 100%"
                       placeholder="Shipping Address"
-                      value="<%= _billing_display %>"
                     />
                     <br/>
                     <textarea id="description" name="description" class="form-control" style="width: 100%" placeholder="Description" rows="5"></textarea>
-                    <input type="hidden" id="shipping_line1" name="shipping_line1" value="<%= _billing_line1 %>">
-                    <input type="hidden" id="shipping_city" name="shipping_city" value="<%= _billing_city %>">
-                    <input type="hidden" id="shipping_state" name="shipping_state" value="<%= _billing_state %>">
-                    <input type="hidden" id="shipping_postal_code" name="shipping_postal_code" value="<%= _billing_postal %>">
-                    <input type="hidden" id="shipping_country" name="shipping_country" value="<%= _billing_country %>">
-                    <input type="hidden" id="shipping_name" name="shipping_name" value="<%= _billing_name %>">
+                    <input type="hidden" id="shipping_line1" name="shipping_line1">
+                    <input type="hidden" id="shipping_city" name="shipping_city">
+                    <input type="hidden" id="shipping_state" name="shipping_state">
+                    <input type="hidden" id="shipping_postal_code" name="shipping_postal_code">
+                    <input type="hidden" id="shipping_country" name="shipping_country">
+                    <input type="hidden" id="shipping_name" name="shipping_name">
                     <%= submit_tag 'Make Payment',:class=>"btn btn-block btn-info",:style=>"display:inline;" %>
                 <% end %>
               <% else %>
@@ -72,16 +52,15 @@
                       class="form-control"
                       style="width: 100%"
                       placeholder="Shipping Address"
-                      value="<%= _billing_display %>"
                     />
                     <br/>
                     <textarea id="description" name="description" class="form-control" style="width: 100%" placeholder="Description" rows="5"></textarea>
-                    <input type="hidden" id="shipping_line1" name="shipping_line1" value="<%= _billing_line1 %>">
-                    <input type="hidden" id="shipping_city" name="shipping_city" value="<%= _billing_city %>">
-                    <input type="hidden" id="shipping_state" name="shipping_state" value="<%= _billing_state %>">
-                    <input type="hidden" id="shipping_postal_code" name="shipping_postal_code" value="<%= _billing_postal %>">
-                    <input type="hidden" id="shipping_country" name="shipping_country" value="<%= _billing_country %>">
-                    <input type="hidden" id="shipping_name" name="shipping_name" value="<%= _billing_name %>">
+                    <input type="hidden" id="shipping_line1" name="shipping_line1">
+                    <input type="hidden" id="shipping_city" name="shipping_city">
+                    <input type="hidden" id="shipping_state" name="shipping_state">
+                    <input type="hidden" id="shipping_postal_code" name="shipping_postal_code">
+                    <input type="hidden" id="shipping_country" name="shipping_country">
+                    <input type="hidden" id="shipping_name" name="shipping_name">
                     <%= submit_tag 'Make Payment',:class=>"btn btn-block btn-info",:style=>"display:inline;" %>
                 <% end %>
               <% end %>
@@ -135,7 +114,6 @@
                         class="form-control"
                         style="width: 100%"
                         placeholder="Shipping Address"
-                        value="<%= _billing_display %>"
                   />
                 </div>
 
@@ -146,12 +124,12 @@
                             placeholder="Description"
                             rows="5"></textarea>
                 </div>
-                <input type="hidden" id="shipping" name="shipping" value="<%= _billing_display %>">
-                <input type="hidden" id="shipping_line1" name="shipping_line1" value="<%= _billing_line1 %>">
-                <input type="hidden" id="shipping_city" name="shipping_city" value="<%= _billing_city %>">
-                <input type="hidden" id="shipping_state" name="shipping_state" value="<%= _billing_state %>">
-                <input type="hidden" id="shipping_postal_code" name="shipping_postal_code" value="<%= _billing_postal %>">
-                <input type="hidden" id="shipping_country" name="shipping_country" value="<%= _billing_country %>">
+                <input type="hidden" id="shipping" name="shipping">
+                <input type="hidden" id="shipping_line1" name="shipping_line1">
+                <input type="hidden" id="shipping_city" name="shipping_city">
+                <input type="hidden" id="shipping_state" name="shipping_state">
+                <input type="hidden" id="shipping_postal_code" name="shipping_postal_code">
+                <input type="hidden" id="shipping_country" name="shipping_country">
 
                 <button id="charge-button"
                         class="btn btn-block btn-info"
@@ -207,7 +185,6 @@
                         class="form-control"
                         style="width: 100%"
                         placeholder="Shipping Address"
-                        value="<%= _billing_display %>"
                   />
                 </div>
 
@@ -218,12 +195,12 @@
                             placeholder="Description"
                             rows="5"></textarea>
                 </div>
-                <input type="hidden" id="shipping" name="shipping" value="<%= _billing_display %>">
-                <input type="hidden" id="shipping_line1" name="shipping_line1" value="<%= _billing_line1 %>">
-                <input type="hidden" id="shipping_city" name="shipping_city" value="<%= _billing_city %>">
-                <input type="hidden" id="shipping_state" name="shipping_state" value="<%= _billing_state %>">
-                <input type="hidden" id="shipping_postal_code" name="shipping_postal_code" value="<%= _billing_postal %>">
-                <input type="hidden" id="shipping_country" name="shipping_country" value="<%= _billing_country %>">
+                <input type="hidden" id="shipping" name="shipping">
+                <input type="hidden" id="shipping_line1" name="shipping_line1">
+                <input type="hidden" id="shipping_city" name="shipping_city">
+                <input type="hidden" id="shipping_state" name="shipping_state">
+                <input type="hidden" id="shipping_postal_code" name="shipping_postal_code">
+                <input type="hidden" id="shipping_country" name="shipping_country">
 
                 <button id="charge-button"
                         class="btn btn-block btn-info"
@@ -300,7 +277,7 @@
             body: JSON.stringify({
               customer_id: "<%= @customer.id %>",
               amount:      amount,
-              shipping_name: "<%= _billing_name %>",
+              shipping_name: document.getElementById('shipping').value,
               shipping_line1: document.getElementById("shipping_line1").value,
               shipping_city: document.getElementById("shipping_city").value,
               shipping_state: document.getElementById("shipping_state").value,
@@ -411,7 +388,7 @@
             body: JSON.stringify({
               customer_id: "<%= @user.id %>",
               amount:      amount,
-              shipping_name: "<%= _billing_name %>",
+              shipping_name: document.getElementById('shipping').value,
               shipping_line1: document.getElementById("shipping_line1").value,
               shipping_city: document.getElementById("shipping_city").value,
               shipping_state: document.getElementById("shipping_state").value,
