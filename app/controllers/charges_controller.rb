@@ -15,6 +15,9 @@ class ChargesController < ApplicationController
             mode: "setup",
             customer: customer_id,
             payment_method_types: ["card"],
+            shipping_address_collection: {
+              allowed_countries: ["US", "ID", "AU", "SG"]
+            },
             success_url: ENV['CUSTOMER_CREATION_SUCCESS'] + "?session_id={CHECKOUT_SESSION_ID}&id=#{@customer.try(:id)}",
             cancel_url: ENV['CANCEL_URL'] + "?session_id={CHECKOUT_SESSION_ID}&id=#{@customer.try(:id)}",
           },

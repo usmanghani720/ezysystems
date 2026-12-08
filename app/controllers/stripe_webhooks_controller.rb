@@ -45,6 +45,20 @@ class StripeWebhooksController < ApplicationController
         connected_acct_id: connected_acct_id
       )
 
+    # ------------------------------------------------------------------
+    # Save the shipping address collected in any Checkout onto the Customer
+    # (covers customers who close the tab before the success redirect)
+    # ------------------------------------------------------------------
+    when "checkout.session.completed"
+      session = event.data.object
+      if session.customer.present?
+        Payments::CustomerShipping.sync_from_checkout_session(
+          session,
+          customer_id:    session.customer,
+          stripe_account: connected_acct_id
+        )
+      end
+
     when "charge.refunded"
       apply_charge_refunded!(event.data.object, connected_acct_id)
 

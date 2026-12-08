@@ -6,14 +6,10 @@ module ApplicationHelper
   def format_stripe_address(addr)
     return "" if addr.blank?
 
-    parts = [
-      addr["line1"] || addr.line1,
-      addr["line2"] || addr.line2,
-      addr["city"] || addr.city,
-      addr["state"] || addr.state,
-      addr["postal_code"] || addr.postal_code,
-      addr["country"] || addr.country
-    ]
+    # Works for Stripe objects and plain Hashes (string or symbol keys); missing keys are skipped.
+    parts = %w[line1 line2 city state postal_code country].map do |k|
+      addr[k] || (addr.is_a?(Hash) ? addr[k.to_sym] : (addr.respond_to?(k) ? addr.public_send(k) : nil))
+    end
 
     parts.compact_blank.join(", ")
   end

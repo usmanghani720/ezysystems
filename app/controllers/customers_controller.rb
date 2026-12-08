@@ -62,6 +62,12 @@ class CustomersController < ApplicationController
       end
       #redirect_to authenticated_root_path, alert: "No saved card." and return unless @user.try(:payment_method).present?
     end
+    # Shipping / recipient shown on the form (and used for the charge) comes from the Stripe Customer
+    if @stripe_customer.present?
+      # connected_acct_id is nil on the platform (vendor) branch
+      @stripe_customer = Payments::CustomerShipping.backfill_from_checkout_history(@stripe_customer, stripe_account: connected_acct_id)
+      @shipping = Payments::CustomerShipping.from_customer(@stripe_customer)
+    end
   end
 
   def create_payment
@@ -81,13 +87,7 @@ class CustomersController < ApplicationController
             idempotency_key:   "auth-#{@customer.id}-#{SecureRandom.uuid}",
             stripe_account:    connected_acct_id,
             description:       @description.blank? ? "Authorization for Customer ##{@customer.id}" : @description,
-            force_3ds:         params[:force_3ds].present? ? params[:force_3ds] : nil,
-            shipping_name:     params[:shipping_name],
-            shipping_line1:    params[:shipping_line1],
-            shipping_city:     params[:shipping_city],
-            shipping_state:    params[:shipping_state],
-            shipping_postal_code: params[:shipping_postal_code],
-            shipping_country:  params[:shipping_country]
+            force_3ds:         params[:force_3ds].present? ? params[:force_3ds] : nil
           )
 
           case res.status
@@ -110,13 +110,7 @@ class CustomersController < ApplicationController
             currency:          "usd",
             idempotency_key:   "charge-#{@customer.id}-#{SecureRandom.uuid}",
             stripe_account:    connected_acct_id,
-            description:       @description.blank? ? "Manual charge for Customer ##{@customer.id}" : @description,
-            shipping_name:     params[:shipping_name],
-            shipping_line1:    params[:shipping_line1],
-            shipping_city:     params[:shipping_city],
-            shipping_state:    params[:shipping_state],
-            shipping_postal_code: params[:shipping_postal_code],
-            shipping_country:  params[:shipping_country]
+            description:       @description.blank? ? "Manual charge for Customer ##{@customer.id}" : @description
           )
 
           case res.status
@@ -144,13 +138,7 @@ class CustomersController < ApplicationController
             idempotency_key:   "auth-#{@user.id}-#{SecureRandom.uuid}",
             stripe_account:    nil,
             description:       @description.blank? ? "Authorization for Customer ##{@user.id}" : @description,
-            force_3ds:         params[:force_3ds].present? ? params[:force_3ds] : nil,
-            shipping_name:     params[:shipping_name],
-            shipping_line1:    params[:shipping_line1],
-            shipping_city:     params[:shipping_city],
-            shipping_state:    params[:shipping_state],
-            shipping_postal_code: params[:shipping_postal_code],
-            shipping_country:  params[:shipping_country]
+            force_3ds:         params[:force_3ds].present? ? params[:force_3ds] : nil
           )
 
           case res.status
@@ -173,13 +161,7 @@ class CustomersController < ApplicationController
             currency:          "usd",
             idempotency_key:   "charge-#{@user.id}-#{SecureRandom.uuid}",
             stripe_account:    nil,
-            description:       @description.blank? ? "Manual charge for Customer ##{@user.id}" : @description,
-            shipping_name:     params[:shipping_name],
-            shipping_line1:    params[:shipping_line1],
-            shipping_city:     params[:shipping_city],
-            shipping_state:    params[:shipping_state],
-            shipping_postal_code: params[:shipping_postal_code],
-            shipping_country:  params[:shipping_country]
+            description:       @description.blank? ? "Manual charge for Customer ##{@user.id}" : @description
           )
 
           case res.status

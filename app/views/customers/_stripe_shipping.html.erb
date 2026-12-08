@@ -1,0 +1,15 @@
+<%# Shipping / recipient pulled from the Stripe Customer. Used for every charge from this page. %>
+<div class="form-group" style="margin-top:10px;">
+  <label>Ships to (from Stripe customer)</label>
+  <% if shipping.present? %>
+    <div class="well well-sm" style="margin-bottom:0;">
+      <strong><%= shipping[:name] %></strong>
+      <% if shipping[:phone].present? %> &middot; <%= shipping[:phone] %><% end %><br/>
+      <%= format_stripe_address(shipping[:address]) %>
+    </div>
+  <% else %>
+    <div class="alert alert-warning" style="margin-bottom:0;">
+      No shipping address is saved on this customer in Stripe. The charge will be created without shipping details.
+    </div>
+  <% end %>
+</div>

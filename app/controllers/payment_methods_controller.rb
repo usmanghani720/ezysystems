@@ -13,6 +13,9 @@ class PaymentMethodsController < ApplicationController
             customer: @customer.customer_id,
             payment_method_types: ["card"],
             currency: ENV["CURRENCY"],
+            shipping_address_collection: {
+              allowed_countries: ["US", "ID", "AU", "SG"]
+            },
             success_url: payment_method_success_url + "?session_id={CHECKOUT_SESSION_ID}&customer_id=#{@customer.id}",
             cancel_url:  customers_url
           },
@@ -54,6 +57,12 @@ class PaymentMethodsController < ApplicationController
                 { stripe_account: connected_acct_id }
               )
             end
+          end
+          begin
+            # Save the shipping address entered with the new card onto the Stripe Customer
+            Payments::CustomerShipping.sync_from_checkout_session(cs, customer_id: @customer.customer_id, stripe_account: connected_acct_id)
+          rescue Stripe::StripeError => e
+            Rails.logger.error("[shipping sync] customer #{@customer.id}: #{e.message}")
           end
           @customer.update(customer_card_url: nil)
           redirect_to customers_path, notice: "Card updated."

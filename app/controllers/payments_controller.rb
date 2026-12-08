@@ -283,6 +283,9 @@ class PaymentsController < ApplicationController
       fee_cents    = (amount_cents * (percentage / 100.0)).round
 
       begin
+        # Shipping / recipient comes from the Stripe Customer on the connected account
+        shipping = Payments::CustomerShipping.for_payment_intent(customer_id: stripe_customer_id, stripe_account: connected_acct_id)
+
         intent = Stripe::PaymentIntent.create(
           {
             amount:   amount_cents,
@@ -295,24 +298,14 @@ class PaymentsController < ApplicationController
             confirm:             false,   # will confirm from JS after CVC
 
             application_fee_amount: fee_cents,
-
-            shipping: {
-              name: params[:shipping_name],
-              address: {
-                line1:       params[:shipping_line1],
-                city:        params[:shipping_city],
-                state:       params[:shipping_state],
-                postal_code: params[:shipping_postal_code],
-                country:     params[:shipping_country]
-              }
-            },
+            shipping: shipping,
             # Strong hint to Stripe we want CVC when using this saved card
             payment_method_options: {
               card: {
                 require_cvc_recollection: true
               }
             }
-          },
+          }.compact,
           { stripe_account: connected_acct_id }
         )
 
@@ -333,6 +326,9 @@ class PaymentsController < ApplicationController
       fee_cents    = (amount_cents * (percentage / 100.0)).round
 
       begin
+        # Shipping / recipient comes from the Stripe Customer on the platform account
+        shipping = Payments::CustomerShipping.for_payment_intent(customer_id: stripe_customer_id)
+
         intent = Stripe::PaymentIntent.create(
           {
             amount:   amount_cents,
@@ -343,24 +339,14 @@ class PaymentsController < ApplicationController
 
             confirmation_method: "automatic",
             confirm:             false,   # will confirm from JS after CVC
-
-            shipping: {
-              name: params[:shipping_name],
-              address: {
-                line1:       params[:shipping_line1],
-                city:        params[:shipping_city],
-                state:       params[:shipping_state],
-                postal_code: params[:shipping_postal_code],
-                country:     params[:shipping_country]
-              }
-            },
+            shipping: shipping,
             # Strong hint to Stripe we want CVC when using this saved card
             payment_method_options: {
               card: {
                 require_cvc_recollection: true
               }
             }
-          },
+          }.compact,
         )
 
         render json: { client_secret: intent.client_secret }
@@ -409,6 +395,9 @@ class PaymentsController < ApplicationController
           shipping_address_collection: {
             allowed_countries: ["US", "ID", "AU", "SG"]
           },
+
+          # Save the shipping address entered here onto the Stripe Customer for later charges
+          customer_update: (@customer.try(:customer_id).present? ? { shipping: "auto" } : nil),
       
           success_url: ENV["SUCCESS_URL"] + "?session_id={CHECKOUT_SESSION_ID}",
           cancel_url:  ENV["CANCEL_URL"]  + "?session_id={CHECKOUT_SESSION_ID}",
@@ -417,7 +406,7 @@ class PaymentsController < ApplicationController
             application_fee_amount: platform_fee_cents,
             setup_future_usage: "off_session" # saves new card for future; helps “saved cards show”
           }
-        },
+        }.compact,
         { stripe_account: connected_account_id }  # ✅ connected account context
       )
       
@@ -534,6 +523,17 @@ class PaymentsController < ApplicationController
             { stripe_account: connected_acct_id }
           )
         end
+      end
+      # 5) Save the shipping address the customer entered in Checkout onto the Stripe Customer,
+      #    so every later charge can read recipient + address from Stripe.
+      begin
+        Payments::CustomerShipping.sync_from_checkout_session(
+          checkout_session,
+          customer_id:    @customer.customer_id,
+          stripe_account: connected_acct_id
+        )
+      rescue Stripe::StripeError => e
+        Rails.logger.error("[shipping sync] customer #{@customer.id}: #{e.message}")
       end
       @customer.update(customer_card_url: nil)
       redirect_to success_path(id: params[:id])
