@@ -1,28 +1,50 @@
 #!/usr/bin/env bash
-# Deploy to the VM. Run locally: ./deploy/deploy.sh
+# Deploy to one instance, or to every instance in deploy/instances/:
+#   ./deploy/deploy.sh <instance>      e.g. ./deploy/deploy.sh bizeross
+#   ./deploy/deploy.sh all
 # Ships tracked files from the working tree (uncommitted edits included).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-source deploy/config.sh
-SSH="gcloud compute ssh ${VM_NAME} --project=${PROJECT} --zone=${ZONE} --command"
-SCP="gcloud compute scp --project=${PROJECT} --zone=${ZONE}"
+
+if [ "${1:-}" = "all" ]; then
+  for f in deploy/instances/*.env; do
+    name=$(basename "$f" .env); [[ $name == _* ]] && continue
+    "$0" "$name" || { echo "Deploy to ${name} failed - stopping (later instances not deployed)." >&2; exit 1; }
+  done
+  exit 0
+fi
+
+source deploy/config.sh "${1:-}"
+banner
+
+# New files that were never `git add`ed would silently be left out of the release.
+UNTRACKED=$(git ls-files --others --exclude-standard -- app config db lib public Gemfile Gemfile.lock)
+if [ -n "$UNTRACKED" ] && [ -z "${ALLOW_UNTRACKED:-}" ]; then
+  echo "These files are not tracked by git and would NOT be deployed:" >&2
+  echo "$UNTRACKED" | sed 's/^/  /' >&2
+  echo "git add them (or set ALLOW_UNTRACKED=1 to deploy without them)." >&2
+  exit 1
+fi
 
 # Tracked files only (.env and other ignored files never ship). Uncommitted edits to
-# tracked files are included via a temporary stash commit; untracked files are not.
+# tracked files are included via a temporary stash commit.
 TREE=$(git stash create)
 REV=$(git rev-parse --short HEAD)${TREE:+-dirty}
 TREE=${TREE:-HEAD}
 RELEASE=$(date +%Y%m%d%H%M%S)
-TARBALL="/tmp/${APP_NAME}-${REV}.tar.gz"
-git archive --format=tar.gz -o "$TARBALL" "$TREE"
-$SCP "$TARBALL" deploy/puma.service deploy/nginx.conf "${VM_NAME}:/tmp/"
-rm -f "$TARBALL"
+STAGE=$(mktemp -d)
+trap 'rm -rf "$STAGE"' EXIT
+TARBALL="${APP_NAME}-${REV}.tar.gz"
+git archive --format=tar.gz -o "${STAGE}/${TARBALL}" "$TREE"
+cp deploy/puma.service "${STAGE}/"
+sed "s/__SERVER_NAMES__/${SERVER_NAMES}/" deploy/nginx.conf > "${STAGE}/nginx.conf"
+"${GCLOUD_SCP[@]}" "${STAGE}/${TARBALL}" "${STAGE}/puma.service" "${STAGE}/nginx.conf" "${VM_NAME}:/tmp/"
 
-$SSH "sudo bash -s" <<EOF
+"${GCLOUD_SSH[@]}" --command "sudo bash -s" <<EOF
 set -euo pipefail
 R=${APP_DIR}/releases/${RELEASE}
 install -d -o ${APP_USER} -g ${APP_USER} \$R
-tar -xzf /tmp/$(basename "$TARBALL") -C \$R && rm /tmp/$(basename "$TARBALL")
+tar -xzf /tmp/${TARBALL} -C \$R && rm /tmp/${TARBALL}
 echo ${REV} > \$R/REVISION
 rm -rf \$R/log \$R/tmp \$R/storage
 ln -s ${APP_DIR}/shared/log \$R/log
@@ -73,4 +95,4 @@ APP
 ls -1dt ${APP_DIR}/releases/* | tail -n +6 | xargs -r rm -rf
 EOF
 
-echo "Deployed ${REV} (release ${RELEASE})"
+echo "Deployed ${REV} to ${INSTANCE} (release ${RELEASE})"

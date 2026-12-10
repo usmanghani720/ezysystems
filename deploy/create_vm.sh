@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # One-time: create the Compute Engine VM, a static IP and HTTP/HTTPS firewall rules.
-# Run locally: ./deploy/create_vm.sh
+# Run locally: ./deploy/create_vm.sh <instance>   (create deploy/instances/<instance>.env first)
 set -euo pipefail
-source "$(dirname "$0")/config.sh"
+source "$(dirname "$0")/config.sh" "${1:-}"
+banner
 G="gcloud --project=${PROJECT}"
 
 $G services enable compute.googleapis.com

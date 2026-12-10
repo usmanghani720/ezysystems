@@ -31,6 +31,9 @@
 /public/assets
 .byebug_history
 .env
+# Per-instance production settings (deploy/setup.sh, deploy/pull_env.sh)
+.env.*
+!.env.example
 
 # Ignore master key for decrypting credentials and more.
 /config/master.key

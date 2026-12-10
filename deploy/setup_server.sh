@@ -27,7 +27,8 @@ set -e
 git -C ~/.rbenv/plugins/ruby-build pull -q
 grep -q 'rbenv init' ~/.bashrc || { echo 'export PATH="\$HOME/.rbenv/bin:\$PATH"'; echo 'eval "\$(rbenv init - bash)"'; } | tee -a ~/.bashrc >> ~/.profile
 export PATH="\$HOME/.rbenv/bin:\$PATH"; eval "\$(rbenv init - bash)"
-rbenv versions --bare | grep -qx "$RUBY_VERSION" || MAKE_OPTS=-j2 rbenv install "$RUBY_VERSION"
+# Rebuild if a previous run was interrupted and left a broken install
+\$HOME/.rbenv/versions/$RUBY_VERSION/bin/ruby -v >/dev/null 2>&1 || MAKE_OPTS=-j2 rbenv install --force "$RUBY_VERSION"
 rbenv global "$RUBY_VERSION"
 gem install bundler -v 2.5.3 --no-document
 EOF

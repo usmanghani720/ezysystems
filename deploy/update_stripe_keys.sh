@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Update the Stripe keys in production's shared/.env and restart Puma.
-# Run locally:  ./deploy/update_stripe_keys.sh
+# Run locally:  ./deploy/update_stripe_keys.sh <instance>
 # Values come from env vars STRIPE_SECRET_KEY / STRIPE_PUBLISHABLE_KEY / STRIPE_CLIENT_ID
 # (and optionally STRIPE_WEBHOOK_SECRET); anything not set is prompted for.
 # Keys are sent over stdin, never on a command line. A timestamped backup of .env is kept.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-source deploy/config.sh
+source deploy/config.sh "${1:-}"
+banner
 
 ask() { # ask VAR "prompt" [optional]
   local var=$1 prompt=$2 optional=${3:-}
@@ -26,7 +27,7 @@ check STRIPE_PUBLISHABLE_KEY pk_live_
 check STRIPE_CLIENT_ID       ca_
 [ -z "${STRIPE_WEBHOOK_SECRET:-}" ] || check STRIPE_WEBHOOK_SECRET whsec_
 
-gcloud compute ssh "${VM_NAME}" --project="${PROJECT}" --zone="${ZONE}" --command "sudo bash -s" <<EOF
+"${GCLOUD_SSH[@]}" --command "sudo bash -s" <<EOF
 set -euo pipefail
 ENV_FILE=${APP_DIR}/shared/.env
 sudo -u ${APP_USER} cp -p "\$ENV_FILE" "\$ENV_FILE.bak.\$(date +%Y%m%d%H%M%S)"
