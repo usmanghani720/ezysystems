@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_01_15_122257) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_17_080000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -83,6 +83,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_01_15_122257) do
     t.string "last_payment_currency"
     t.string "last_payment_date"
     t.string "note"
+    t.bigint "login_user_id"
+    t.index ["login_user_id"], name: "index_customers_on_login_user_id", unique: true
   end
 
   create_table "intents", force: :cascade do |t|

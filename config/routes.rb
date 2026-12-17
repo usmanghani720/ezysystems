@@ -97,6 +97,13 @@ Rails.application.routes.draw do
     post :refund, on: :member
   end
 
+  # Customer dashboard: a signed-in customer pays with their own saved card
+  get  "/my/dashboard",         to: "customer_portal#index",            as: :customer_portal
+  get  "/my/card",              to: "customer_portal#card",             as: :customer_portal_card
+  get  "/my/card/saved",        to: "customer_portal#card_saved",       as: :customer_portal_card_saved
+  post "/my/payments",          to: "customer_portal#create_payment",   as: :customer_portal_payments
+  get  "/my/payments/complete", to: "customer_portal#payment_complete", as: :customer_portal_payment_complete
+
   # Maintenance fallback route for all unmatched paths
   match "*unmatched", to: "home#maintenance", via: :all
 

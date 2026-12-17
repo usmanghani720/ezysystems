@@ -23,6 +23,7 @@
       <div class="col-md-12">
         <div class="box box-primary">
           <div class="box-header with-border">
+            <%= render "/layouts/alerts" %>
             <%= form_with url: create_customer_path, method: :post, local: true do |form| %>
                 <input id="email" name="email" class="form-control" style="width: 100%" placeholder="Email" required value="<%= @user.try(:email) %>" />
 								<br />

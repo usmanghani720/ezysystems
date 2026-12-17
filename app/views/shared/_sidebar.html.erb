@@ -67,11 +67,19 @@
     <% if current_user.role == "customer" %>
       <ul class="sidebar-menu">
         <li class="treeview">
-          <%= link_to new_customer_path do %>
-            ADD YOURSELF AS CUSTOMER
+          <%= link_to customer_portal_path do %>
+            DASHBOARD
           <i class="fa fa-angle-left pull-right"></i>
           <% end %>
         </li>
+        <% if current_user.customer_profile.blank? %>
+          <li class="treeview">
+            <%= link_to new_customer_path do %>
+              ADD YOURSELF AS CUSTOMER
+            <i class="fa fa-angle-left pull-right"></i>
+            <% end %>
+          </li>
+        <% end %>
       </ul>
     <% end %>     
   </section>

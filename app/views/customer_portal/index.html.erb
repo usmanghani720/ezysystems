@@ -1,0 +1,161 @@
+<div class="content-wrapper tables-data-page">
+  <section class="content-header">
+    <h1>My Dashboard</h1>
+  </section>
+
+  <section class="content">
+    <%= render "/layouts/alerts" %>
+
+    <% if @profile.blank? %>
+      <div class="box box-primary">
+        <div class="box-header with-border">
+          <p>Add your details and a card to start making payments.</p>
+          <%= link_to "Add my details", new_customer_path, class: "btn btn-info" %>
+        </div>
+      </div>
+    <% elsif @acct.blank? %>
+      <div class="alert alert-warning">This vendor is not accepting payments right now.</div>
+    <% else %>
+      <div class="row">
+        <div class="col-md-4">
+          <div class="box box-primary">
+            <div class="box-header with-border"><h3 class="box-title">Saved card</h3></div>
+            <div class="box-body">
+              <% if @profile.payment_method.present? %>
+                <p><strong><%= @profile.brand.to_s.titleize.presence || "Card" %></strong>
+                  <% if @profile.last4.present? %>ending in <strong><%= @profile.last4 %></strong><% end %></p>
+                <%= link_to "Change card", customer_portal_card_path, class: "btn btn-default", data: { turbolinks: false } %>
+              <% else %>
+                <p>No card saved yet.</p>
+                <%= link_to "Add card", customer_portal_card_path, class: "btn btn-info", data: { turbolinks: false } %>
+              <% end %>
+            </div>
+          </div>
+        </div>
+
+        <% if @profile.payment_method.present? %>
+          <div class="col-md-8">
+            <div class="box box-primary">
+              <div class="box-header with-border"><h3 class="box-title">Make a payment to <%= @vendor.name.presence || @vendor.email %></h3></div>
+              <div class="box-body">
+                <form id="portal-payment-form">
+                  <div class="form-group">
+                    <label for="portal-amount">Amount (<%= (ENV["CURRENCY"].presence || "usd").upcase %>)</label>
+                    <input id="portal-amount" type="number" min="0.50" max="999999.99" step="0.01" class="form-control" style="width: 100%" placeholder="0.00" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="portal-description">Description (optional)</label>
+                    <input id="portal-description" type="text" maxlength="500" class="form-control" style="width: 100%" placeholder="What is this payment for?">
+                  </div>
+                  <div class="form-group">
+                    <label>Card security code (CVC)</label>
+                    <div id="portal-cvc" class="form-control" style="width: 100%; padding: 8px;"></div>
+                  </div>
+                  <div id="portal-error" role="alert" style="color: #c62828; margin-bottom: 10px;"></div>
+                  <button id="portal-pay" type="submit" class="btn btn-info">Pay now</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+
+      <div class="box">
+        <div class="box-header with-border"><h3 class="box-title">My payments</h3></div>
+        <div class="box-body table-responsive">
+          <% if @payments_error %>
+            <p>Your payments could not be loaded. Please refresh the page.</p>
+          <% elsif @payments.empty? %>
+            <p>No payments yet.</p>
+          <% else %>
+            <table class="table table-bordered table-striped">
+              <thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Status</th></tr></thead>
+              <tbody>
+                <% @payments.each do |pi| %>
+                  <% refunded = pi.latest_charge&.amount_refunded.to_i %>
+                  <tr>
+                    <td><%= Time.at(pi.created).strftime("%b %d, %Y") %></td>
+                    <td><%= pi.description.presence || "-" %></td>
+                    <td><%= number_with_precision(pi.amount / 100.0, precision: 2, delimiter: ",") %> <%= pi.currency.upcase %></td>
+                    <td>
+                      <% if refunded >= pi.amount %>Refunded
+                      <% elsif refunded > 0 %>Partly refunded
+                      <% elsif pi.status == "succeeded" %>Paid
+                      <% elsif pi.status == "requires_capture" %>Authorized
+                      <% else %>Processing<% end %>
+                    </td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  </section>
+</div>
+
+<% if @acct.present? && @profile&.payment_method.present? %>
+  <script>
+    (function () {
+      var form = document.getElementById("portal-payment-form");
+      if (!form || form.dataset.ready) return;
+      form.dataset.ready = "1";
+
+      var stripe = Stripe(<%= raw json_escape(ENV["STRIPE_PUBLISHABLE_KEY"].to_json) %>, { stripeAccount: <%= raw json_escape(@acct.to_json) %> });
+      var cvc = stripe.elements().create("cardCvc");
+      cvc.mount("#portal-cvc");
+
+      var amount = document.getElementById("portal-amount");
+      var description = document.getElementById("portal-description");
+      var button = document.getElementById("portal-pay");
+      var errorBox = document.getElementById("portal-error");
+      var pending = null; // { key, secret }: a retry of the same payment reuses it, so it can't be charged twice
+
+      function fail(message) {
+        errorBox.textContent = message;
+        button.disabled = false;
+        button.textContent = "Pay now";
+      }
+
+      function finish(paymentIntentId) {
+        window.location = "<%= customer_portal_payment_complete_path %>?payment_intent=" + encodeURIComponent(paymentIntentId);
+      }
+
+      async function clientSecret() {
+        var key = amount.value + "|" + description.value;
+        if (pending && pending.key === key) return pending.secret;
+        var token = document.querySelector('meta[name="csrf-token"]');
+        var response = await fetch("<%= customer_portal_payments_path %>", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", "Accept": "application/json", "X-CSRF-Token": token ? token.content : "" },
+          body: JSON.stringify({ amount: amount.value, description: description.value })
+        });
+        var data = await response.json();
+        if (!response.ok) throw new Error(data.error || "The payment could not be started.");
+        pending = { key: key, secret: data.client_secret };
+        return pending.secret;
+      }
+
+      form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        if (button.disabled) return;
+        errorBox.textContent = "";
+        button.disabled = true;
+        button.textContent = "Processing...";
+        try {
+          var result = await stripe.confirmCardPayment(await clientSecret(), {
+            payment_method: <%= raw json_escape(@profile.payment_method.to_json) %>,
+            payment_method_options: { card: { cvc: cvc } }
+          });
+          var intent = result.paymentIntent || (result.error && result.error.payment_intent);
+          if (intent && (intent.status === "succeeded" || intent.status === "processing")) return finish(intent.id);
+          fail(result.error ? result.error.message : "The payment was not completed. Please try again.");
+        } catch (error) {
+          fail(error instanceof SyntaxError || !error.message ? "Something went wrong. Please refresh the page and try again." : error.message);
+        }
+      });
+    })();
+  </script>
+<% end %>

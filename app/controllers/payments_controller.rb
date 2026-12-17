@@ -8,6 +8,10 @@ class PaymentsController < ApplicationController
   Stripe.api_key = ENV["STRIPE_SECRET_KEY"]
 
   def new
+    if current_user.customer?
+      redirect_to customer_portal_path
+      return
+    end
     if current_user.role == "admin"
       redirect_to users_path
     end
@@ -240,6 +244,10 @@ class PaymentsController < ApplicationController
 
   def new_customer
     if current_user.role == "customer"
+      if current_user.customer_profile.present?
+        redirect_to customer_portal_path
+        return
+      end
       @user = current_user
     end
   end  
@@ -663,6 +671,10 @@ class PaymentsController < ApplicationController
   end
 
   def create_customer
+    if current_user.customer? && current_user.customer_profile.present?
+      redirect_to customer_portal_path
+      return
+    end
     @user_id = current_user.try(:referral_id).present? ? current_user.try(:referral_id) : current_user.try(:id)
     @customer = Customer.create(email: params[:email], 
       name: params[:name], 
@@ -673,7 +685,8 @@ class PaymentsController < ApplicationController
       state: params[:state], 
       postal_code: params[:postal_code], 
       country: params[:country], 
-      user_id: @user_id)
+      user_id: @user_id,
+      login_user_id: (current_user.id if current_user.customer?))
     begin  
       customer = Stripe::Customer.create(
         {
@@ -736,6 +749,16 @@ class PaymentsController < ApplicationController
       flash[:error] = e.message
     rescue => e
       flash[:error] = "System Error"
+    end
+    # A customer adding themselves goes straight to Stripe to save a card, then to their dashboard
+    if current_user.customer?
+      if @customer.customer_id.blank?
+        @customer.destroy
+        redirect_to new_customer_path # flash[:error] is set above
+      else
+        redirect_to customer_portal_card_path
+      end
+      return
     end
     flash[:success] = "Customer created"
     if @customer.present?
