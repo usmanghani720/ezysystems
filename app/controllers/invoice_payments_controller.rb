@@ -11,6 +11,12 @@ class InvoicePaymentsController < ApplicationController
   def show
     @stripe_invoice = Stripe::Invoice.retrieve({ id: @invoice.stripe_invoice_id, expand: ["confirmation_secret"] }, { stripe_account: @acct })
     mark_paid if @stripe_invoice.status == "paid"
+    if @customer
+      @address_defaults = Payments::CustomerShipping.address_defaults(
+        name: @customer.name, line1: @customer.line1, line2: @customer.line2, city: @customer.city,
+        state: @customer.state, postal_code: @customer.postal_code, country: @customer.country
+      )
+    end
   rescue Stripe::StripeError => e
     redirect_to customer_portal_path, alert: e.message
   end

@@ -11,7 +11,8 @@
         <%= render "shared/card_form", submit_label: "Save card", options: {
               mode: "setup", account: @acct, currency: (ENV["CURRENCY"].presence || "usd"),
               intentUrl: customer_portal_card_intent_path, returnUrl: customer_portal_card_saved_url,
-              collectAddress: true, addressDefaults: @address_defaults } %>
+              collectAddress: true, addressDefaults: @address_defaults,
+              billingDetails: { email: (@profile.email.presence || current_user.email), phone: @profile.phone.presence }.compact } %>
         <p style="margin-top: 15px;"><%= link_to "Cancel", customer_portal_path %></p>
       </div>
     </div>

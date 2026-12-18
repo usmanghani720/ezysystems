@@ -9,5 +9,6 @@
   <%= render "shared/card_form", submit_label: "Save card", options: {
         mode: "setup", account: @acct, currency: (ENV["CURRENCY"].presence || "usd"),
         intentUrl: customer_invite_intent_path(params[:token]), returnUrl: customer_invite_saved_url(params[:token]),
-        collectAddress: true, addressDefaults: @address_defaults } %>
+        collectAddress: true, addressDefaults: @address_defaults,
+        billingDetails: { email: @customer.email.presence, phone: @customer.phone.presence }.compact } %>
 </div>

@@ -13,7 +13,9 @@
         <% end %>
         <%= render "shared/card_form", submit_label: "Save card", options: {
               mode: "setup", currency: (ENV["CURRENCY"].presence || "usd"),
-              intentUrl: account_card_intent_path, returnUrl: account_card_saved_url } %>
+              intentUrl: account_card_intent_path, returnUrl: account_card_saved_url, collectAddress: true,
+              addressDefaults: Payments::CustomerShipping.address_defaults(name: current_user.name, country: current_user.country),
+              billingDetails: { email: current_user.email } } %>
         <p style="margin-top: 15px;"><%= link_to "Cancel", authenticated_root_path %></p>
       </div>
     </div>

@@ -40,7 +40,7 @@ module Payments
     end
 
     def self.payment_method_id(params, stripe_account)
-      return RawCard.payment_method(params[:card], stripe_account).id if RawCard.enabled? && params[:card].present?
+      return RawCard.payment_method(params[:card], stripe_account, billing: params[:billing]).id if RawCard.enabled? && params[:card].present?
 
       params[:payment_method_id].to_s
     end

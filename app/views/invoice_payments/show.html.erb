@@ -20,7 +20,8 @@
         <% else %>
           <%= render "shared/card_form", submit_label: "Pay invoice", options: {
                 mode: "payment", account: @acct, clientSecret: secret, intentUrl: invoice_payment_pay_path(@invoice.unique_id),
-                returnUrl: invoice_payment_complete_url(@invoice.unique_id) } %>
+                returnUrl: invoice_payment_complete_url(@invoice.unique_id), collectAddress: true, addressDefaults: @address_defaults,
+                billingDetails: { email: (@customer&.email.presence || current_user.email), phone: @customer&.phone.presence }.compact } %>
         <% end %>
       </div>
     </div>
