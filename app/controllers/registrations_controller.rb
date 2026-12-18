@@ -26,16 +26,21 @@ class RegistrationsController < Devise::RegistrationsController
         if @vendor.present?
           @new_user.update(referral_id: @vendor.id, role: 'customer', approved: true) if @new_user.present?
         end
+      elsif (invited_by = User.find_by(id: session[:signup_vendor_id], role: "vendor")).present?
+        # Signing up from a vendor's invite, payment link or invoice
+        @new_user.update(referral_id: invited_by.id, role: 'customer', approved: true) if @new_user.persisted?
       else  
         @new_user.update(role: 'vendor') if @new_user.present?
       end
+      session.delete(:signup_vendor_id) if resource.persisted?
       yield resource if block_given?
       if resource.persisted?
         UserMailer.send_new_user_email_to_admin().deliver_now if @new_user.try(:role) == "vendor" && Rails.env.production?
         if cookies[:plan].present? && @new_user.try(:role) == "vendor"
           plan = (cookies[:plan].to_i * 100)
           cookies.delete(:plan)
-          redirect_to stripe_checkout_path(id: @new_user.try(:id), amount_cents: plan)
+          session[:plan_signup] = { "user_id" => @new_user.id, "amount_cents" => plan }
+          redirect_to plan_card_path
           return
         end
         if resource.active_for_authentication?

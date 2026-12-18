@@ -4,6 +4,13 @@
       <div class="form-signin" style="text-align: center; margin-top: 10rem;">
         <%= render "/layouts/alerts" %>
         <h2>Dashboard</h2>
+        <% if current_user.vendor? %>
+          <p>
+            Card for your plan:
+            <% if current_user.last4.present? %><strong><%= current_user.brand.to_s.titleize %> ending in <%= current_user.last4 %></strong><% else %>none saved<% end %>
+            &middot; <%= link_to (current_user.last4.present? ? "Change card" : "Add card"), account_card_path %>
+          </p>
+        <% end %>
         <% if current_user.role != "customer" %>
           <% if current_user.stripe_user_id.blank? %>
             <p>If you don't have a stripe account please click below</p>

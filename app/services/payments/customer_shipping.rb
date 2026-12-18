@@ -26,6 +26,30 @@ module Payments
       from_customer(cust)
     end
 
+    # Saves the address from our on-site form (Stripe Address Element value) as the customer's shipping.
+    # Also marks the customer so the Checkout history backfill never overwrites it.
+    def self.save_from_address_element(customer_id:, value:, stripe_account: nil)
+      value = value.to_unsafe_h if value.respond_to?(:to_unsafe_h)
+      value = (value || {}).with_indifferent_access
+      addr  = (value[:address] || {}).slice(*ADDRESS_KEYS).compact_blank
+      return nil if value[:name].blank? || addr["line1"].blank?
+
+      shipping = { name: value[:name].to_s.first(200), phone: value[:phone].presence, address: addr }.compact
+      Stripe::Customer.update(
+        customer_id,
+        { shipping: shipping, metadata: { SYNC_FLAG => "on_site" } },
+        { stripe_account: stripe_account }.compact
+      )
+      shipping
+    end
+
+    # Address Element defaultValues from what we already know about a customer
+    def self.address_defaults(name:, line1: nil, line2: nil, city: nil, state: nil, postal_code: nil, country: nil)
+      address = { line1: line1, line2: line2, city: city, state: state, postal_code: postal_code }.compact_blank
+      address[:country] = country if %w[US ID AU SG].include?(country)
+      { name: name.presence, address: address.presence }.compact.presence
+    end
+
     def self.from_customer(cust)
       return nil if cust.nil? || cust["deleted"]
 

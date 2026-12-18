@@ -8,6 +8,9 @@ class User < ApplicationRecord
     # Set for role "customer": the customer record (saved card) this login may pay with.
     has_one :customer_profile, class_name: "Customer", foreign_key: :login_user_id
 
+    # Customers are approved automatically; only vendors wait for an admin.
+    before_save { self.approved = true if customer? }
+
     def admin?
       self.role == "admin"
     end
@@ -25,11 +28,11 @@ class User < ApplicationRecord
     end
 
     def active_for_authentication?
-      super && approved?
+      super && (customer? || approved?) # customers never need admin approval
     end
   
     def inactive_message
-      approved? ? super : :not_approved
+      customer? || approved? ? super : :not_approved
     end
 
 end

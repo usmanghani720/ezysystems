@@ -11,6 +11,7 @@ class CustomerPortalController < ApplicationController
   before_action :require_customer!
   before_action :set_profile
   before_action :require_profile!, except: [:index]
+  limit_card_attempts only: [:card_intent, :create_payment]
 
   MIN_AMOUNT_CENTS = 50 # Stripe's minimum for USD
   AMOUNT_FORMAT    = /\A\d{1,6}(\.\d{1,2})?\z/
@@ -19,6 +20,10 @@ class CustomerPortalController < ApplicationController
   def index
     @payments = []
     return if @profile.blank? || @acct.blank?
+
+    @payment_requests = @profile.payment_links.where(status: "open").order(created_at: :desc).to_a
+    @open_invoices = Invoice.where(customer_id: @profile.id.to_s).where.not(stripe_invoice_id: nil)
+                            .where("status IS NULL OR status <> 'paid'").order(created_at: :desc).to_a
 
     @payments = Stripe::PaymentIntent.list(
       { customer: @profile.customer_id, limit: 50, expand: ["data.latest_charge"] },
@@ -29,49 +34,35 @@ class CustomerPortalController < ApplicationController
     @payments_error = true
   end
 
-  # Add or replace the saved card on Stripe's hosted page
+  # Add or replace the saved card, on our site
   def card
-    session = Stripe::Checkout::Session.create(
-      {
-        mode: "setup",
-        customer: @profile.customer_id,
-        payment_method_types: ["card"],
-        shipping_address_collection: { allowed_countries: ["US", "ID", "AU", "SG"] },
-        success_url: "#{customer_portal_card_saved_url}?session_id={CHECKOUT_SESSION_ID}",
-        cancel_url: customer_portal_url
-      },
-      { stripe_account: @acct }
+    @address_defaults = Payments::CustomerShipping.address_defaults(
+      name: @profile.name, line1: @profile.line1, line2: @profile.line2, city: @profile.city,
+      state: @profile.state, postal_code: @profile.postal_code, country: @profile.country
     )
-    redirect_to session.url, allow_other_host: true
+  end
+
+  def card_intent
+    si = Payments::CardSetup.create_intent(
+      customer_id: @profile.customer_id, stripe_account: @acct, shipping: params[:shipping],
+      metadata: { source: "customer_dashboard", customer_record_id: @profile.id }
+    )
+    render json: { client_secret: si.client_secret }
   rescue Stripe::StripeError => e
-    redirect_to customer_portal_path, alert: e.message
+    render json: { error: e.message }, status: :unprocessable_entity
   end
 
   def card_saved
-    cs = Stripe::Checkout::Session.retrieve(
-      { id: params[:session_id].to_s, expand: ["setup_intent.payment_method"] },
-      { stripe_account: @acct }
-    )
-    pm = cs.setup_intent&.payment_method
-    if cs.customer != @profile.customer_id || pm.blank?
-      redirect_to customer_portal_path, alert: "We could not save that card. Please try again."
+    res = Payments::CardSetup.complete(setup_intent_id: params[:setup_intent], customer_id: @profile.customer_id, stripe_account: @acct)
+    unless res.ok
+      redirect_to customer_portal_card_path, alert: res.message
       return
     end
 
-    @profile.update!(payment_method: pm.id, brand: pm.card&.brand, last4: pm.card&.last4, customer_card_url: nil)
-    Stripe::Customer.update(
-      @profile.customer_id,
-      { invoice_settings: { default_payment_method: pm.id } },
-      { stripe_account: @acct }
-    )
-    begin
-      Payments::CustomerShipping.sync_from_checkout_session(cs, customer_id: @profile.customer_id, stripe_account: @acct)
-    rescue Stripe::StripeError => e
-      Rails.logger.error("[shipping sync] customer #{@profile.id}: #{e.message}")
-    end
+    @profile.update!(Payments::CardSetup.card_fields(res.payment_method).merge(customer_card_url: nil))
     redirect_to customer_portal_path, notice: "Your card has been saved."
   rescue Stripe::StripeError => e
-    redirect_to customer_portal_path, alert: e.message
+    redirect_to customer_portal_card_path, alert: e.message
   end
 
   # Creates the PaymentIntent; the browser confirms it with the CVC (and 3-D Secure when the bank asks).

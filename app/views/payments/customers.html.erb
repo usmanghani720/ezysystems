@@ -59,7 +59,7 @@
                   <th></th>
                   <th></th>
                   <th></th>
-                  <th>Url</th>
+                  <th>Customer link</th>
                 </tr>
               </thead>
               <tbody>
@@ -106,9 +106,7 @@
                       <% end %>
                     </td>
                     <td style="word-break: break-all;white-space: normal;">
-                      <% if customer.customer_card_url.present? %>
-                        <span style="word-break: break-all;white-space: normal;"><%= "#{ENV['WEBSITE_URL']}" + "/checkout/" + customer.try(:customer_id) %></span>
-                      <% end %>
+                      <span title="Send this to the customer to add or change their card. No account needed."><%= site_url(customer_invite_path(customer.invite_token!)) %></span>
                     </td>
                   </tr>
                 <% end %>

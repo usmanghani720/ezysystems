@@ -2,8 +2,6 @@
 class CustomersController < ApplicationController
   Stripe.api_key = ENV["STRIPE_SECRET_KEY"]
   require "stripe"
-  before_action :authenticate_user!
-  before_action :require_charge_allowed!
 
   def create_payment_form
     @customer = Customer.find_by(id: params[:id])
@@ -170,20 +168,12 @@ class CustomersController < ApplicationController
           when "succeeded"        then redirect_to users_path, notice: "Charged successfully."
           when "requires_action"  then @auth_url = authenticate_payment_url(client_secret: res.client_secret, acct: nil); render "payments/needs_auth"
           when "requires_capture"  then redirect_to capture_ui_path(pi_id: res.payment_intent_id, customer_id: @user.id), notice: "Authorized. Awaiting capture."
-          else                        redirect_to new_payment_method_path(customer_id: @user.id), alert: "Payment failed. Ask customer to add a new card."
+          else                        redirect_to new_payment_method_path(vendor_id: @user.id), alert: "Payment failed. Ask customer to add a new card."
           end
         end
       rescue => e
         redirect_to create_payment_form_path(@user), alert: e.message
       end
     end
-  end
-
-  private
-
-  def require_charge_allowed!
-    return if charge_allowed?(params[:id])
-
-    redirect_to (current_user.vendor? ? customers_path : authenticated_root_path), alert: "Customer not found."
   end
 end

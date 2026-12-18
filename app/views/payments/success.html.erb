@@ -19,6 +19,7 @@
       <% end %>
     <% end %>
     <br />
+    <% if @link_help.present? %><p><%= @link_help %></p><% end %>
     <% if @session_url.present? %>
       <p id="payment-link" style="word-break: break-all;white-space: normal;"><%= @session_url %></p>
       <button class="copy_btn btn btn-block btn-info">Copy Link</button>

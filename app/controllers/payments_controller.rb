@@ -165,7 +165,7 @@ class PaymentsController < ApplicationController
 
   def update_user_status
     @user = User.find_by(id: params[:id])
-    if @user.present?
+    if @user.present? && !@user.customer? # customers are always approved
       if @user.approved 
         @user.update(approved: nil)
         UserMailer.send_disapprove_email_to_vendor(@user).deliver_now
@@ -278,10 +278,6 @@ class PaymentsController < ApplicationController
   end
 
   def create_saved_card_intent
-    unless charge_allowed?(params[:customer_id])
-      return render json: { error: "Customer not found." }, status: :not_found
-    end
-
     customer = Customer.find_by(id: params[:customer_id])
     if customer.present? && cookies[:transaction_type] == "customer"
       connected_acct_id = current_user.stripe_user_id
@@ -370,85 +366,27 @@ class PaymentsController < ApplicationController
     end
   end
 
-  def create_custom_payment_link 
-    begin
-      @customer = Customer.find_by(id: params[:customer_id])
-      amount_cents = (params[:amount].to_f * 100 ).to_i
-      percentage = params[:percentage].present? ? params[:percentage] : 10
-      platform_fee_cents = (percentage.to_i * params[:amount].to_f).to_i     
-      connected_account_id = current_user.try(:stripe_user_id)
-      session = Stripe::Checkout::Session.create(
-        {
-          mode: "payment",
-          payment_method_types: ["card"],
-          customer: @customer.try(:customer_id), # cus_... that exists on connected account
-      
-          payment_method_options: {
-            card: {
-              request_three_d_secure: current_user.require_3ds? ? "any" : "automatic"
-            }
-          },
-          # consent_collection: {
-          #   terms_of_service: "required"
-          # },
+  # Payment request the customer pays on our site (/pay/:token) after logging in.
+  def create_custom_payment_link
+    customer = Customer.find_by(id: params[:customer_id], user_id: current_user.id)
+    return redirect_to(new_payment_link_path, alert: "Please choose one of your customers.") if customer.blank?
+    return redirect_to(new_payment_link_path, alert: "Connect your Stripe account first.") if current_user.stripe_user_id.blank?
 
-          line_items: [{
-            price_data: {
-              currency: ENV["CURRENCY"],
-              unit_amount: amount_cents,
-              product_data: {
-                name: params[:name],
-                description: params[:description].presence || params[:name]
-              }
-            },
-            quantity: 1
-          }],
+    amount = params[:amount].to_s.strip
+    amount_cents = amount.match?(/\A\d{1,6}(\.\d{1,2})?\z/) ? (BigDecimal(amount) * 100).to_i : 0
+    percentage = params[:percentage].present? ? params[:percentage].to_f : 10.0
+    link = PaymentLink.new(
+      user_id: current_user.id, customer_id: customer.id, name: params[:name].to_s.strip.first(200),
+      description: params[:description].to_s.strip.first(1000), amount_cents: amount_cents,
+      currency: ENV["CURRENCY"].presence || "usd", fee_cents: (amount_cents * percentage / 100.0).round
+    )
+    unless percentage.between?(0, 100) && link.save
+      redirect_to new_payment_link_path, alert: "Please check the amount (minimum 0.50) and the percentage."
+      return
+    end
 
-          shipping_address_collection: {
-            allowed_countries: ["US", "ID", "AU", "SG"]
-          },
-
-          # Save the shipping address entered here onto the Stripe Customer for later charges
-          customer_update: (@customer.try(:customer_id).present? ? { shipping: "auto" } : nil),
-      
-          success_url: ENV["SUCCESS_URL"] + "?session_id={CHECKOUT_SESSION_ID}",
-          cancel_url:  ENV["CANCEL_URL"]  + "?session_id={CHECKOUT_SESSION_ID}",
-      
-          payment_intent_data: {
-            application_fee_amount: platform_fee_cents,
-            setup_future_usage: "off_session" # saves new card for future; helps “saved cards show”
-          }
-        }.compact,
-        { stripe_account: connected_account_id }  # ✅ connected account context
-      )
-      
-      session_id = session.id # ex: cs_test_123
-
-      cookies[:checkout_session_id] = session_id
-      redirect_to success_path(id: params[:customer_id])
-      
-    rescue Stripe::CardError => e
-      flash[:error] = e.message
-      redirect_to authenticated_root_path
-    rescue Stripe::InvalidRequestError => e
-      flash[:error] = e.message
-      redirect_to authenticated_root_path
-    rescue Stripe::RateLimitError => e
-      flash[:error] = e.message
-      redirect_to authenticated_root_path
-    rescue Stripe::AuthenticationError => e
-      flash[:error] = e.message
-      redirect_to authenticated_root_path
-    rescue Stripe::APIConnectionError => e
-      flash[:error] = e.message
-      redirect_to authenticated_root_path
-    rescue Stripe::StripeError => e
-      flash[:error] = e.message
-      redirect_to authenticated_root_path
-    rescue => e
-      flash[:error] = "System Error"
-      redirect_to authenticated_root_path
-    end 
+    cookies[:payment_link_token] = link.token
+    redirect_to success_path(id: customer.id)
   end
 
   def remove_user
@@ -764,33 +702,20 @@ class PaymentsController < ApplicationController
       end
       return
     end
-    flash[:success] = "Customer created"
-    if @customer.present?
-      connected_acct_id = User.find_by(id: @customer.try(:user_id)).try(:stripe_user_id)
-      customer_id = @customer.customer_id
+    # The vendor sends the customer an invite link; the customer signs up or logs in and adds the card on our site.
+    if @customer.customer_id.blank?
+      @customer.destroy
+      redirect_to new_customer_path # flash[:error] is set above
+      return
     end
-
-    session = Stripe::Checkout::Session.create(
-      {
-        mode: "setup",
-        customer: customer_id,
-        payment_method_types: ["card"],
-        shipping_address_collection: {
-          allowed_countries: ["US", "ID", "AU", "SG"]
-        },
-        success_url: ENV['CUSTOMER_CREATION_SUCCESS'] + "?session_id={CHECKOUT_SESSION_ID}&id=#{@customer.try(:id)}",
-        cancel_url: ENV['CANCEL_URL'] + "?session_id={CHECKOUT_SESSION_ID}&id=#{@customer.try(:id)}",
-      },
-      { stripe_account: connected_acct_id }
-    )
-    cookies[:customer_url] = customer_id
-    @customer.update(customer_card_url: session.url)
-    redirect_to success_path(id: customer_id)
+    flash[:success] = "Customer created"
+    cookies[:customer_url] = @customer.customer_id
+    redirect_to success_path(id: @customer.customer_id)
   end
 
+  # Old links to Stripe Checkout. Card entry is on our site now, with a new invite link per customer.
   def checkout_url
-    @customer = Customer.find_by(customer_id: params[:id])
-    redirect_to @customer.customer_card_url if @customer.present? && @customer.customer_card_url.present?
+    redirect_to new_user_session_path, alert: "This link has expired. Please ask the vendor for a new link."
   end
 
   def stripe_invoice_url
@@ -944,7 +869,7 @@ class PaymentsController < ApplicationController
         )
       end
 
-      @invoice = Invoice.create(customer_id: params[:customer_id], unique_id: @unique_id, description: params[:description], amount: amount_cents, currency: ENV['CURRENCY'], user_id: current_user.try(:id), invoice_url: finalized.hosted_invoice_url)
+      @invoice = Invoice.create(stripe_invoice_id: finalized.id, customer_id: params[:customer_id], unique_id: @unique_id, description: params[:description], amount: amount_cents, currency: ENV['CURRENCY'], user_id: current_user.try(:id), invoice_url: finalized.hosted_invoice_url)
 
       cookies[:invoice_url] = @invoice.unique_id
       redirect_to success_path(id: params[:customer_id]), notice: "Invoice created successfully."
@@ -1050,8 +975,14 @@ class PaymentsController < ApplicationController
     end
     if cookies[:customer_url].present? 
       @customer = Customer.find_by(customer_id: cookies[:customer_url])
-      @session_url = "#{ENV['WEBSITE_URL']}" + "/checkout/" + @customer.try(:customer_id) if @customer.present?
+      @session_url = site_url(customer_invite_path(@customer.invite_token!)) if @customer.present?
+      @link_help = "Send this link to your customer. Anyone with it can add a card for this customer, no account needed." if @customer.present?
       cookies.delete :customer_url
+    end
+    if cookies[:payment_link_token].present?
+      @checkout_session_url = site_url(payment_link_path(cookies[:payment_link_token]))
+      @link_help = "Send this payment link to the customer. They log in (or sign up) and pay on this site."
+      cookies.delete :payment_link_token
     end
     if cookies[:invoice_url].present? 
       @invoice = Invoice.find_by(unique_id: cookies[:invoice_url])

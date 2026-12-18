@@ -1,0 +1,28 @@
+<div class="content-wrapper tables-data-page">
+  <section class="content-header">
+    <h1>Invoice from <%= @vendor.name.presence || @vendor.email %></h1>
+  </section>
+  <section class="content">
+    <%= render "/layouts/alerts" %>
+    <div class="box box-primary">
+      <div class="box-body">
+        <% if @stripe_invoice.description.present? %><p><%= @stripe_invoice.description %></p><% end %>
+        <p style="font-size: 24px; font-weight: 600;">
+          <%= number_with_precision(@stripe_invoice.amount_due / 100.0, precision: 2, delimiter: ",") %> <%= @stripe_invoice.currency.upcase %>
+        </p>
+        <% if @stripe_invoice.due_date %><p>Due <%= Time.at(@stripe_invoice.due_date).strftime("%b %d, %Y") %></p><% end %>
+        <% secret = @stripe_invoice.confirmation_secret&.client_secret %>
+        <% if @stripe_invoice.status == "paid" %>
+          <div class="alert alert-success">This invoice has been paid. Thank you!</div>
+          <%= link_to "Go to my dashboard", customer_portal_path %>
+        <% elsif @stripe_invoice.status != "open" || secret.blank? %>
+          <div class="alert alert-warning">This invoice can't be paid. Please contact the vendor.</div>
+        <% else %>
+          <%= render "shared/card_form", submit_label: "Pay invoice", options: {
+                mode: "payment", account: @acct, clientSecret: secret,
+                returnUrl: invoice_payment_complete_url(@invoice.unique_id) } %>
+        <% end %>
+      </div>
+    </div>
+  </section>
+</div>

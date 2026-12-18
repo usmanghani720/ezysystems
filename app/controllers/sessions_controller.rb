@@ -17,7 +17,7 @@ class SessionsController < Devise::SessionsController
     # POST /resource/sign_in
     def create
       self.resource = warden.authenticate!(auth_options)
-      if !self.resource.approved?
+      if !self.resource.customer? && !self.resource.approved?
         redirect_to new_session_path(resource_name),
                     alert: "Your account has not been approved by the admin. You will receive an email once your account is approved"
         return

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_17_080000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_18_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -84,6 +84,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_17_080000) do
     t.string "last_payment_date"
     t.string "note"
     t.bigint "login_user_id"
+    t.string "invite_token"
+    t.index ["invite_token"], name: "index_customers_on_invite_token", unique: true
     t.index ["login_user_id"], name: "index_customers_on_login_user_id", unique: true
   end
 
@@ -119,6 +121,26 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_17_080000) do
     t.float "percentage"
     t.string "payment_intent_id"
     t.string "customer_id"
+    t.string "stripe_invoice_id"
+  end
+
+  create_table "payment_links", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "customer_id", null: false
+    t.string "token", null: false
+    t.string "name"
+    t.text "description"
+    t.integer "amount_cents", null: false
+    t.string "currency", default: "usd", null: false
+    t.integer "fee_cents", default: 0, null: false
+    t.string "status", default: "open", null: false
+    t.string "payment_intent_id"
+    t.datetime "paid_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["customer_id"], name: "index_payment_links_on_customer_id"
+    t.index ["token"], name: "index_payment_links_on_token", unique: true
+    t.index ["user_id"], name: "index_payment_links_on_user_id"
   end
 
   create_table "payouts", force: :cascade do |t|

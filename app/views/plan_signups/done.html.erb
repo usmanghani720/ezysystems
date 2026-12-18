@@ -1,0 +1,6 @@
+<div class="form-signin" style="text-align: center; margin-top: 4rem;">
+  <h2>Your trial has started</h2>
+  <p>Your card is saved and your <%= PlanSubscription::TRIAL_DAYS %>-day free trial has started.</p>
+  <p>We'll email you at <strong><%= @user.email %></strong> once an admin approves your account. Then you can log in.</p>
+  <%= link_to "Back to the home page", unauthenticated_root_path %>
+</div>

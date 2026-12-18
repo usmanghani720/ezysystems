@@ -23,6 +23,7 @@ git add -A && git commit -m "..."        # new files must be tracked or deploy r
 ./deploy/rails.sh bizeross console
 ./deploy/logs.sh bizeross                # last 200 log lines (add -f to follow)
 ./deploy/ssh.sh bizeross                 # shell on the VM
+./deploy/diagnose.sh bizeross            # speed/health report
 ./deploy/update_stripe_keys.sh bizeross  # change that instance's Stripe keys
 ./deploy/pull_env.sh bizeross .env.bizeross  # download that instance's settings
 ./deploy/push_env.sh bizeross            # upload .env.bizeross to it + restart

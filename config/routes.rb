@@ -86,7 +86,7 @@ Rails.application.routes.draw do
   resources :stripe, only: [:new]
   get "stripe/connect", to: "stripe#connect", as: :stripe_connect
   get "/checkout/:id", to: "payments#checkout_url"
-  get "/stripe_invoice/:id", to: "payments#stripe_invoice_url"
+  get "/stripe_invoice/:id", to: "invoice_payments#show", as: :invoice_payment
   get "/redirect_checkout/:id", to: "payments#redirect_checkout"
 
   post "/saved_card_intents", to: "payments#create_saved_card_intent"
@@ -103,6 +103,22 @@ Rails.application.routes.draw do
   get  "/my/card/saved",        to: "customer_portal#card_saved",       as: :customer_portal_card_saved
   post "/my/payments",          to: "customer_portal#create_payment",   as: :customer_portal_payments
   get  "/my/payments/complete", to: "customer_portal#payment_complete", as: :customer_portal_payment_complete
+
+  # On-site card entry (replaces Stripe Checkout)
+  post "/my/card/intent",           to: "customer_portal#card_intent",  as: :customer_portal_card_intent
+  get  "/invite/:token",            to: "customer_invites#show",        as: :customer_invite
+  post "/invite/:token/intent",     to: "customer_invites#intent",      as: :customer_invite_intent
+  get  "/invite/:token/saved",      to: "customer_invites#saved",       as: :customer_invite_saved
+  get  "/pay/:token",               to: "payment_links#show",           as: :payment_link
+  post "/pay/:token/intent",        to: "payment_links#intent",         as: :payment_link_intent
+  get  "/pay/:token/complete",      to: "payment_links#complete",       as: :payment_link_complete
+  get  "/stripe_invoice/:id/complete", to: "invoice_payments#complete", as: :invoice_payment_complete
+  get  "/account/card",             to: "account_cards#show",           as: :account_card
+  post "/account/card/intent",      to: "account_cards#intent",         as: :account_card_intent
+  get  "/account/card/saved",       to: "account_cards#saved",          as: :account_card_saved
+  get  "/plan/card",                to: "plan_signups#show",            as: :plan_card
+  post "/plan/card/intent",         to: "plan_signups#intent",          as: :plan_card_intent
+  get  "/plan/card/complete",       to: "plan_signups#complete",        as: :plan_card_complete
 
   # Maintenance fallback route for all unmatched paths
   match "*unmatched", to: "home#maintenance", via: :all

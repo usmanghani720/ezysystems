@@ -1,0 +1,15 @@
+<%# On-site card entry (Stripe Payment Element). See app/assets/javascripts/card_form.js for the options. %>
+<% form_id = local_assigns[:id] || "card-form" %>
+<div id="<%= form_id %>">
+  <form>
+    <% if options[:collectAddress] %>
+      <div data-card-address style="margin-bottom: 15px;"></div>
+    <% end %>
+    <div data-card-payment></div>
+    <div data-card-error role="alert" style="color: #c62828; margin: 12px 0;"></div>
+    <button type="submit" class="btn btn-info" data-card-submit><%= submit_label %></button>
+  </form>
+</div>
+<script>
+  CardForm.mount(<%= raw json_escape(options.merge(root: form_id, publishableKey: ENV["STRIPE_PUBLISHABLE_KEY"]).compact.to_json) %>);
+</script>

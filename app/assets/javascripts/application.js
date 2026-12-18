@@ -17,6 +17,7 @@
 //= require custom/tree-menu
 //= require custom/box
 //= require custom/pjax-setup
+//= require card_form
 //= require turbolinks
 //= require cocoon
 

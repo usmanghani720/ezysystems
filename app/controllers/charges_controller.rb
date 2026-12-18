@@ -3,28 +3,9 @@ class ChargesController < ApplicationController
     include ApplicationHelper
     Stripe.api_key = ENV["STRIPE_SECRET_KEY"]
   
+      # Old "add your card" link. Customers now log in and add the card on their dashboard.
       def new
-        @customer = Customer.find_by(id: params[:id])
-        if @customer.present?
-          connected_acct_id = User.find_by(id: @customer.try(:user_id)).try(:stripe_user_id)
-          customer_id = @customer.customer_id
-        end
-    
-        session = Stripe::Checkout::Session.create(
-          {
-            mode: "setup",
-            customer: customer_id,
-            payment_method_types: ["card"],
-            shipping_address_collection: {
-              allowed_countries: ["US", "ID", "AU", "SG"]
-            },
-            success_url: ENV['CUSTOMER_CREATION_SUCCESS'] + "?session_id={CHECKOUT_SESSION_ID}&id=#{@customer.try(:id)}",
-            cancel_url: ENV['CANCEL_URL'] + "?session_id={CHECKOUT_SESSION_ID}&id=#{@customer.try(:id)}",
-          },
-          { stripe_account: connected_acct_id }
-        )
-    
-        redirect_to session.url
+        redirect_to customer_portal_card_path
       end
   
       def handle_payment_methods

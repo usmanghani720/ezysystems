@@ -1,41 +1,22 @@
 class PaymentMethodsController < ApplicationController
   require "stripe"
   Stripe.api_key = ENV["STRIPE_SECRET_KEY"]
+  before_action :authenticate_user!, only: :new
   
+    # After a failed charge: the card is replaced by the customer (or vendor) on our site, after logging in.
     def new
-      @customer = Customer.find_by(id: params[:customer_id])
-      if @customer.present? && cookies[:transaction_type] == "customer"
-        connected_acct_id = User.find(@customer.user_id).try(:stripe_user_id)
-    
-        session = Stripe::Checkout::Session.create(
-          {
-            mode: "setup",
-            customer: @customer.customer_id,
-            payment_method_types: ["card"],
-            currency: ENV["CURRENCY"],
-            shipping_address_collection: {
-              allowed_countries: ["US", "ID", "AU", "SG"]
-            },
-            success_url: payment_method_success_url + "?session_id={CHECKOUT_SESSION_ID}&customer_id=#{@customer.id}",
-            cancel_url:  customers_url
-          },
-          { stripe_account: connected_acct_id }
-        )
-        @customer.update(customer_card_url: session.url)
-        redirect_to session.url, allow_other_host: true
-      else  
-        @user = User.find_by(id: params[:customer_id])
-        session = Stripe::Checkout::Session.create(
-          {
-            mode: "setup",
-            customer: @user.try(:vendor_id),
-            payment_method_types: ["card"],
-            currency: ENV["CURRENCY"],
-            success_url: ENV["SUCCESS_URL"] + "?session_id={CHECKOUT_SESSION_ID}&vendor_id=#{@user.try(:id)}",
-            cancel_url:  ENV["CANCEL_URL"]  + "?session_id={CHECKOUT_SESSION_ID}",
-          }
-        )
-        redirect_to session.url, allow_other_host: true
+      if params[:vendor_id].present? && current_user.admin?
+        vendor = User.find_by(id: params[:vendor_id])
+        redirect_to users_path, alert: "Payment failed. Ask #{vendor&.email || 'the vendor'} to log in and change their card from their dashboard."
+        return
+      end
+
+      customer = Customer.find_by(id: params[:customer_id])
+      if customer.present? && (current_user.admin? || customer.user_id == current_user.id)
+        link = site_url(customer_invite_path(customer.invite_token!))
+        redirect_to customers_path, alert: "Payment failed. Send #{customer.name} this link to add a new card: #{link}"
+      else
+        redirect_to authenticated_root_path
       end
     end
   

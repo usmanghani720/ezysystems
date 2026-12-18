@@ -1,0 +1,13 @@
+<div class="form-signin" style="text-align: left; margin-top: 2rem;">
+  <h2 style="text-align: center;">Start your free trial</h2>
+  <%= render "/layouts/alerts" %>
+  <p style="text-align: center;">
+    <strong><%= @plan.name.to_s.tr("-", " ") %></strong>:
+    <%= number_with_precision(@plan.amount_cents / 100.0, precision: 2) %> <%= @plan.currency.upcase %> a month after a
+    <%= PlanSubscription::TRIAL_DAYS %>-day free trial. You won't be charged today.
+  </p>
+  <%= render "shared/card_form", submit_label: "Start free trial", options: {
+        mode: "setup", currency: @plan.currency, intentUrl: plan_card_intent_path,
+        returnUrl: plan_card_complete_url, collectAddress: true,
+        addressDefaults: Payments::CustomerShipping.address_defaults(name: @user.name, country: @user.country) } %>
+</div>

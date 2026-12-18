@@ -1,0 +1,25 @@
+<div class="content-wrapper tables-data-page">
+  <section class="content-header">
+    <h1>Payment to <%= @vendor.name.presence || @vendor.email %></h1>
+  </section>
+  <section class="content">
+    <%= render "/layouts/alerts" %>
+    <div class="box box-primary">
+      <div class="box-body">
+        <h3 style="margin-top: 0;"><%= @link.name %></h3>
+        <% if @link.description.present? %><p><%= @link.description %></p><% end %>
+        <p style="font-size: 24px; font-weight: 600;"><%= number_with_precision(@link.amount_cents / 100.0, precision: 2, delimiter: ",") %> <%= @link.currency.upcase %></p>
+        <% if @link.paid? %>
+          <div class="alert alert-success">This payment was made<%= " on #{@link.paid_at.strftime('%b %d, %Y')}" if @link.paid_at %>. Thank you!</div>
+          <%= link_to "Go to my dashboard", customer_portal_path %>
+        <% else %>
+          <p>Your card will be saved for future payments to this vendor.</p>
+          <%= render "shared/card_form", submit_label: "Pay now", options: {
+                mode: "payment", account: @acct, amount: @link.amount_cents, currency: @link.currency,
+                setupFutureUsage: "off_session", intentUrl: payment_link_intent_path(@link.token),
+                returnUrl: payment_link_complete_url(@link.token), collectAddress: true, addressDefaults: @address_defaults } %>
+        <% end %>
+      </div>
+    </div>
+  </section>
+</div>

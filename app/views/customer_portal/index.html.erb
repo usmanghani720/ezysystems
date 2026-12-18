@@ -60,6 +60,32 @@
         <% end %>
       </div>
 
+      <% if @payment_requests.present? || @open_invoices.present? %>
+        <div class="box box-warning">
+          <div class="box-header with-border"><h3 class="box-title">Waiting for payment</h3></div>
+          <div class="box-body table-responsive">
+            <table class="table table-bordered">
+              <tbody>
+                <% @payment_requests.each do |link| %>
+                  <tr>
+                    <td><%= link.name.presence || "Payment request" %></td>
+                    <td><%= number_with_precision(link.amount_cents / 100.0, precision: 2, delimiter: ",") %> <%= link.currency.upcase %></td>
+                    <td><%= link_to "Pay", payment_link_path(link.token), class: "btn btn-info btn-sm" %></td>
+                  </tr>
+                <% end %>
+                <% @open_invoices.each do |invoice| %>
+                  <tr>
+                    <td>Invoice<%= " - #{invoice.description}" if invoice.description.present? %></td>
+                    <td><%= number_with_precision(invoice.amount.to_f / 100.0, precision: 2, delimiter: ",") %> <%= invoice.currency.to_s.upcase %></td>
+                    <td><%= link_to "Pay", invoice_payment_path(invoice.unique_id), class: "btn btn-info btn-sm" %></td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      <% end %>
+
       <div class="box">
         <div class="box-header with-border"><h3 class="box-title">My payments</h3></div>
         <div class="box-body table-responsive">

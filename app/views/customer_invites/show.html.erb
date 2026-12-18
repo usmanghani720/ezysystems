@@ -1,0 +1,13 @@
+<div style="max-width: 480px; margin: 40px auto; padding: 0 15px; text-align: left;">
+  <h2 style="text-align: center;">Add a card</h2>
+  <%= render "/layouts/alerts" %>
+  <p style="text-align: center;">
+    for <strong><%= @customer.name %></strong>, to pay <strong><%= @vendor.name.presence || @vendor.email %></strong>.
+    The card is saved securely with Stripe.
+    <% if @customer.last4.present? %>It replaces the <%= @customer.brand.to_s.titleize %> ending in <%= @customer.last4 %>.<% end %>
+  </p>
+  <%= render "shared/card_form", submit_label: "Save card", options: {
+        mode: "setup", account: @acct, currency: (ENV["CURRENCY"].presence || "usd"),
+        intentUrl: customer_invite_intent_path(params[:token]), returnUrl: customer_invite_saved_url(params[:token]),
+        collectAddress: true, addressDefaults: @address_defaults } %>
+</div>

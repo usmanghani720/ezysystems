@@ -1,0 +1,21 @@
+<div class="content-wrapper tables-data-page">
+  <section class="content-header">
+    <h1>Card for your plan</h1>
+  </section>
+  <section class="content">
+    <%= render "/layouts/alerts" %>
+    <div class="box box-primary">
+      <div class="box-body">
+        <% if current_user.last4.present? %>
+          <p>Current card: <strong><%= current_user.brand.to_s.titleize %> ending in <%= current_user.last4 %></strong>. A new card replaces it for your plan.</p>
+        <% else %>
+          <p>Add the card your plan is charged to.</p>
+        <% end %>
+        <%= render "shared/card_form", submit_label: "Save card", options: {
+              mode: "setup", currency: (ENV["CURRENCY"].presence || "usd"),
+              intentUrl: account_card_intent_path, returnUrl: account_card_saved_url } %>
+        <p style="margin-top: 15px;"><%= link_to "Cancel", authenticated_root_path %></p>
+      </div>
+    </div>
+  </section>
+</div>
