@@ -2,6 +2,8 @@
 class CustomersController < ApplicationController
   Stripe.api_key = ENV["STRIPE_SECRET_KEY"]
   require "stripe"
+  before_action :authenticate_user!
+  before_action :require_charge_allowed!
 
   def create_payment_form
     @customer = Customer.find_by(id: params[:id])
@@ -175,5 +177,13 @@ class CustomersController < ApplicationController
         redirect_to create_payment_form_path(@user), alert: e.message
       end
     end
+  end
+
+  private
+
+  def require_charge_allowed!
+    return if charge_allowed?(params[:id])
+
+    redirect_to (current_user.vendor? ? customers_path : authenticated_root_path), alert: "Customer not found."
   end
 end

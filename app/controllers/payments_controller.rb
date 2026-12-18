@@ -278,6 +278,10 @@ class PaymentsController < ApplicationController
   end
 
   def create_saved_card_intent
+    unless charge_allowed?(params[:customer_id])
+      return render json: { error: "Customer not found." }, status: :not_found
+    end
+
     customer = Customer.find_by(id: params[:customer_id])
     if customer.present? && cookies[:transaction_type] == "customer"
       connected_acct_id = current_user.stripe_user_id
