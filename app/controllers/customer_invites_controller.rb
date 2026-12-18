@@ -16,6 +16,12 @@ class CustomerInvitesController < ApplicationController
   end
 
   def intent
+    if card_submitted?
+      return render_card_result(Payments::OnSiteCard.setup(
+        params: params, customer_id: @customer.customer_id, stripe_account: @acct,
+        return_url: customer_invite_saved_url(params[:token]), metadata: { source: "card_link", customer_record_id: @customer.id }
+      ))
+    end
     si = Payments::CardSetup.create_intent(
       customer_id: @customer.customer_id, stripe_account: @acct, shipping: params[:shipping],
       metadata: { source: "card_link", customer_record_id: @customer.id }

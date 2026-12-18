@@ -14,6 +14,21 @@ class ApplicationController < ActionController::Base
                    with: -> { render json: { error: "Too many attempts. Please wait a few minutes and try again." }, status: :too_many_requests }
     end
 
+    # Card entered on our page: a payment method from Stripe's card line, or our own fields (CARD_FIELDS=own)
+    def card_submitted?
+        Payments::OnSiteCard.submitted?(params)
+    end
+    private :card_submitted?
+
+    def render_card_result(result)
+        if result.error
+            render json: { error: result.error }, status: :unprocessable_entity
+        else
+            render json: result.to_h.compact
+        end
+    end
+    private :render_card_result
+
     # Full link on the public site (WEBSITE_URL), for links vendors copy and send to customers.
     def site_url(path)
         "#{ENV['WEBSITE_URL'].presence&.chomp('/') || request.base_url}#{path}"

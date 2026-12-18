@@ -16,6 +16,12 @@ class PlanSignupsController < ApplicationController
       cus = Stripe::Customer.create({ email: @user.email, name: @user.name.presence }.compact)
       @user.update!(vendor_id: cus.id)
     end
+    if card_submitted?
+      return render_card_result(Payments::OnSiteCard.setup(
+        params: params, customer_id: @user.vendor_id, return_url: plan_card_complete_url,
+        metadata: { source: "plan_signup", user_id: @user.id, plan_id: @plan.id }
+      ))
+    end
     si = Payments::CardSetup.create_intent(
       customer_id: @user.vendor_id, shipping: params[:shipping],
       metadata: { source: "plan_signup", user_id: @user.id, plan_id: @plan.id }

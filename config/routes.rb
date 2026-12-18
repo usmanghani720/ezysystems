@@ -113,6 +113,7 @@ Rails.application.routes.draw do
   post "/pay/:token/intent",        to: "payment_links#intent",         as: :payment_link_intent
   get  "/pay/:token/complete",      to: "payment_links#complete",       as: :payment_link_complete
   get  "/stripe_invoice/:id/complete", to: "invoice_payments#complete", as: :invoice_payment_complete
+  post "/stripe_invoice/:id/pay",   to: "invoice_payments#pay",         as: :invoice_payment_pay
   get  "/account/card",             to: "account_cards#show",           as: :account_card
   post "/account/card/intent",      to: "account_cards#intent",         as: :account_card_intent
   get  "/account/card/saved",       to: "account_cards#saved",          as: :account_card_saved

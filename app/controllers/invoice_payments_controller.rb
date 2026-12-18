@@ -3,14 +3,32 @@ class InvoicePaymentsController < ApplicationController
   require "stripe"
   Stripe.api_key = ENV["STRIPE_SECRET_KEY"]
 
+  protect_from_forgery with: :exception, only: :pay
   before_action :load_invoice
   before_action :require_owner!
+  limit_card_attempts only: :pay
 
   def show
     @stripe_invoice = Stripe::Invoice.retrieve({ id: @invoice.stripe_invoice_id, expand: ["confirmation_secret"] }, { stripe_account: @acct })
     mark_paid if @stripe_invoice.status == "paid"
   rescue Stripe::StripeError => e
     redirect_to customer_portal_path, alert: e.message
+  end
+
+  # Own card fields (CARD_FIELDS=own): pay the invoice's PaymentIntent with the typed card
+  def pay
+    return render(json: { error: "Card entry is not available." }, status: :unprocessable_entity) unless card_submitted?
+
+    inv = Stripe::Invoice.retrieve({ id: @invoice.stripe_invoice_id, expand: ["confirmation_secret"] }, { stripe_account: @acct })
+    secret = inv.confirmation_secret&.client_secret
+    return render(json: { error: "This invoice can't be paid. Please contact the vendor." }, status: :unprocessable_entity) if inv.status != "open" || secret.blank?
+
+    render_card_result(Payments::OnSiteCard.confirm_payment(
+      params: params, intent_id: secret.split("_secret").first,
+      return_url: invoice_payment_complete_url(@invoice.unique_id), stripe_account: @acct
+    ))
+  rescue Stripe::StripeError => e
+    render json: { error: e.message }, status: :unprocessable_entity
   end
 
   # Stripe sends the browser back here; the result comes from the invoice itself, not the URL.

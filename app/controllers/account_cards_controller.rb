@@ -15,6 +15,12 @@ class AccountCardsController < ApplicationController
       cus = Stripe::Customer.create({ email: current_user.email, name: current_user.name.presence }.compact)
       current_user.update!(vendor_id: cus.id)
     end
+    if card_submitted?
+      return render_card_result(Payments::OnSiteCard.setup(
+        params: params, customer_id: current_user.vendor_id, return_url: account_card_saved_url,
+        metadata: { source: "vendor_card", user_id: current_user.id }
+      ))
+    end
     si = Payments::CardSetup.create_intent(customer_id: current_user.vendor_id, metadata: { source: "vendor_card", user_id: current_user.id })
     render json: { client_secret: si.client_secret }
   rescue Stripe::StripeError => e

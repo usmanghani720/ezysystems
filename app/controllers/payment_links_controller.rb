@@ -43,6 +43,11 @@ class PaymentLinksController < ApplicationController
       )
       @link.update!(payment_intent_id: pi.id)
     end
+    if card_submitted?
+      return render_card_result(Payments::OnSiteCard.confirm_payment(
+        params: params, intent_id: pi.id, return_url: payment_link_complete_url(@link.token), stripe_account: @acct
+      ))
+    end
     render json: { client_secret: pi.client_secret }
   rescue Stripe::StripeError => e
     render json: { error: e.message }, status: :unprocessable_entity

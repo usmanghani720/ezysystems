@@ -1,15 +1,53 @@
-<%# On-site card entry (Stripe Payment Element). See app/assets/javascripts/card_form.js for the options. %>
+<%# Card entry on our page. By default Stripe's single card line (Card Element); with CARD_FIELDS=own our own
+    card inputs, sent to our server (see Payments::RawCard). The server confirms it (Payments::OnSiteCard).
+    See app/assets/javascripts/card_form.js for the options. %>
 <% form_id = local_assigns[:id] || "card-form" %>
+<% own = Payments::RawCard.enabled? %>
+<% addr = (options[:addressDefaults] || {}).with_indifferent_access %>
+<% a = (addr[:address] || {}).with_indifferent_access %>
 <div id="<%= form_id %>">
-  <form>
+  <form autocomplete="on" novalidate>
     <% if options[:collectAddress] %>
-      <div data-card-address style="margin-bottom: 15px;"></div>
+      <div data-card-address style="margin-bottom: 15px;">
+        <div class="form-group"><label>Full name</label><input data-addr="name" class="form-control" autocomplete="shipping name" value="<%= addr[:name] %>"></div>
+        <div class="form-group"><label>Address</label><input data-addr="line1" class="form-control" autocomplete="shipping address-line1" value="<%= a[:line1] %>"></div>
+        <div class="form-group"><input data-addr="line2" class="form-control" autocomplete="shipping address-line2" placeholder="Apartment, suite (optional)" value="<%= a[:line2] %>"></div>
+        <div class="row">
+          <div class="col-sm-6 form-group"><label>City</label><input data-addr="city" class="form-control" autocomplete="shipping address-level2" value="<%= a[:city] %>"></div>
+          <div class="col-sm-6 form-group"><label>State</label><input data-addr="state" class="form-control" autocomplete="shipping address-level1" value="<%= a[:state] %>"></div>
+        </div>
+        <div class="row">
+          <div class="col-sm-6 form-group"><label>Postal code</label><input data-addr="postal_code" class="form-control" autocomplete="shipping postal-code" value="<%= a[:postal_code] %>"></div>
+          <div class="col-sm-6 form-group"><label>Country</label>
+            <select data-addr="country" class="form-control" autocomplete="shipping country">
+              <% [["United States", "US"], ["Australia", "AU"], ["Singapore", "SG"], ["Indonesia", "ID"]].each do |label, code| %>
+                <option value="<%= code %>" <%= "selected" if a[:country] == code %>><%= label %></option>
+              <% end %>
+            </select>
+          </div>
+        </div>
+      </div>
     <% end %>
-    <div data-card-payment></div>
+    <div class="form-group"><label>Name on card</label><input data-card="name" class="form-control" autocomplete="cc-name" value="<%= addr[:name] %>"></div>
+    <% if own %>
+      <div data-card-own>
+        <div class="form-group"><label>Card number</label><input data-card="number" class="form-control" inputmode="numeric" autocomplete="cc-number" maxlength="23" placeholder="1234 1234 1234 1234"></div>
+        <div class="row">
+          <div class="col-xs-6 form-group"><label>Expiry</label><input data-card="exp" class="form-control" inputmode="numeric" autocomplete="cc-exp" maxlength="7" placeholder="MM / YY"></div>
+          <div class="col-xs-6 form-group"><label>CVC</label><input data-card="cvc" class="form-control" inputmode="numeric" autocomplete="cc-csc" maxlength="4" placeholder="123"></div>
+        </div>
+      </div>
+    <% else %>
+      <div class="form-group">
+        <label>Card details</label>
+        <%# Stripe's single card line: number, expiry and CVC go straight from the browser to Stripe %>
+        <div data-card-element class="form-control" style="height: auto; padding: 10px 12px;"></div>
+      </div>
+    <% end %>
     <div data-card-error role="alert" style="color: #c62828; margin: 12px 0;"></div>
     <button type="submit" class="btn btn-info" data-card-submit><%= submit_label %></button>
   </form>
 </div>
 <script>
-  CardForm.mount(<%= raw json_escape(options.merge(root: form_id, publishableKey: ENV["STRIPE_PUBLISHABLE_KEY"]).compact.to_json) %>);
+  CardForm.mount(<%= raw json_escape(options.merge(root: form_id, ownFields: own, publishableKey: (ENV["STRIPE_PUBLISHABLE_KEY"] unless own)).compact.to_json) %>);
 </script>

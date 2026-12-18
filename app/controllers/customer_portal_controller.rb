@@ -43,6 +43,12 @@ class CustomerPortalController < ApplicationController
   end
 
   def card_intent
+    if card_submitted?
+      return render_card_result(Payments::OnSiteCard.setup(
+        params: params, customer_id: @profile.customer_id, stripe_account: @acct,
+        return_url: customer_portal_card_saved_url, metadata: { source: "customer_dashboard", customer_record_id: @profile.id }
+      ))
+    end
     si = Payments::CardSetup.create_intent(
       customer_id: @profile.customer_id, stripe_account: @acct, shipping: params[:shipping],
       metadata: { source: "customer_dashboard", customer_record_id: @profile.id }
