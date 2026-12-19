@@ -110,6 +110,8 @@
         button.textContent = "Processing...";
         cardPart(billingDetails(shipping)).then(function (body) {
           body.shipping = shipping;
+          var note = root.querySelector("[data-note]");
+          if (note) body.note = note.value;
           return fetch(o.intentUrl, {
             method: "POST",
             credentials: "same-origin",

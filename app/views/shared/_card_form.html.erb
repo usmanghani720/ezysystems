@@ -44,6 +44,12 @@
         <div data-card-element class="form-control" style="height: auto; padding: 10px 12px;"></div>
       </div>
     <% end %>
+    <% unless local_assigns[:note].nil? %>
+      <div class="form-group">
+        <label>Internal note <small style="font-weight: normal; color: #777;">(only you see this)</small></label>
+        <textarea data-note class="form-control" rows="3" maxlength="1000"><%= note %></textarea>
+      </div>
+    <% end %>
     <div data-card-error role="alert" style="color: #c62828; margin: 12px 0;"></div>
     <button type="submit" class="btn btn-info" data-card-submit><%= submit_label %></button>
   </form>

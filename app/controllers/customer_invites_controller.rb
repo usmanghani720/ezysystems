@@ -16,6 +16,8 @@ class CustomerInvitesController < ApplicationController
   end
 
   def intent
+    # The internal note is saved with the card (in "saved", after the bank has confirmed if it asks)
+    session[note_key] = params[:note].to_s.strip.first(1000) if note_allowed? && params.key?(:note)
     if card_submitted?
       return render_card_result(Payments::OnSiteCard.setup(
         params: params, customer_id: @customer.customer_id, stripe_account: @acct,
@@ -36,12 +38,26 @@ class CustomerInvitesController < ApplicationController
     return redirect_to(customer_invite_path(params[:token]), alert: res.message) unless res.ok
 
     @customer.update!(Payments::CardSetup.card_fields(res.payment_method).merge(customer_card_url: nil))
+    if note_allowed? && session.key?(note_key)
+      @customer.update!(note: session.delete(note_key))
+      @note_saved = true
+    end
     render :saved
   rescue Stripe::StripeError => e
     redirect_to customer_invite_path(params[:token]), alert: e.message
   end
 
   private
+
+  # The vendor's internal note about this customer: only that vendor (or an admin), logged in, sees or changes it here.
+  def note_allowed?
+    user_signed_in? && (current_user.admin? || current_user.id == @customer.user_id)
+  end
+  helper_method :note_allowed?
+
+  def note_key
+    "card_note_#{@customer.id}"
+  end
 
   def load_customer
     @customer = Customer.find_by(invite_token: params[:token].to_s) if params[:token].present?

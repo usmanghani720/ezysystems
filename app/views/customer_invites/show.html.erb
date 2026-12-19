@@ -10,5 +10,6 @@
         mode: "setup", account: @acct, currency: (ENV["CURRENCY"].presence || "usd"),
         intentUrl: customer_invite_intent_path(params[:token]), returnUrl: customer_invite_saved_url(params[:token]),
         collectAddress: true, addressDefaults: @address_defaults,
-        billingDetails: { email: @customer.email.presence, phone: @customer.phone.presence }.compact } %>
+        billingDetails: { email: @customer.email.presence, phone: @customer.phone.presence }.compact },
+        note: (@customer.note.to_s if note_allowed?) %>
 </div>
