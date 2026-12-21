@@ -9,7 +9,7 @@ any script without one to see the list.
 | invisoro | invisoro.com  | bayoudigital-app | bayoudigital-web |
 | bizeross | bizeross.com  | usman-515106     | bayoudigital-web |
 | omnizord | omnizord.com  | omnizord         | bayoudigital-web |
-| octarinous | octarinous.com | project-g15rctl2m7gms | bayoudigital-web |
+| octarinous | octarinous.com | octarinous       | bayoudigital-web |
 
 ## Everyday
 
