@@ -103,6 +103,12 @@ Rails.application.routes.draw do
   get  "/my/card/saved",        to: "customer_portal#card_saved",       as: :customer_portal_card_saved
   post "/my/payments",          to: "customer_portal#create_payment",   as: :customer_portal_payments
   get  "/my/payments/complete", to: "customer_portal#payment_complete", as: :customer_portal_payment_complete
+  post "/my/payments/:id/capture", to: "customer_portal#capture_payment", as: :customer_portal_capture
+
+  # Vendor: payments authorized but not captured yet
+  get  "/held_payments",             to: "held_payments#index",   as: :held_payments
+  post "/held_payments/:id/capture", to: "held_payments#capture", as: :capture_held_payment
+  post "/held_payments/:id/release", to: "held_payments#release", as: :release_held_payment
 
   # On-site card entry (replaces Stripe Checkout)
   post "/my/card/intent",           to: "customer_portal#card_intent",  as: :customer_portal_card_intent

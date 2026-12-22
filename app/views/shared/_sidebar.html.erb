@@ -56,6 +56,14 @@
           <i class="fa fa-angle-left pull-right"></i>
           <% end %>
         </li>
+        <% if current_user.vendor? %>
+          <li class="treeview">
+            <%= link_to held_payments_path do %>
+              HELD PAYMENTS
+            <i class="fa fa-angle-left pull-right"></i>
+            <% end %>
+          </li>
+        <% end %>
         <li class="treeview">
           <%= link_to payouts_path do %>
             PAYOUTS

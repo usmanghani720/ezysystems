@@ -90,6 +90,7 @@ class CustomerPortalController < ApplicationController
         customer:       @profile.customer_id,
         payment_method: @profile.payment_method,
         payment_method_types: ["card"],
+        capture_method: "manual", # Pay now only authorizes (holds) the money; the customer or the vendor captures it later
         description:    params[:description].to_s.strip.first(500).presence || "Payment from #{@profile.name}",
         shipping:       Payments::CustomerShipping.for_payment_intent(customer_id: @profile.customer_id, stripe_account: @acct),
         metadata:       { source: "customer_dashboard", customer_record_id: @profile.id, login_user_id: current_user.id },
@@ -119,11 +120,31 @@ class CustomerPortalController < ApplicationController
         last_payment_currency: pi.currency, last_payment_date: Time.at(pi.created).to_date
       )
       redirect_to customer_portal_path, flash: { success: "Payment of #{format('%.2f', pi.amount / 100.0)} #{pi.currency.upcase} was successful." }
+    elsif pi.status == "requires_capture"
+      redirect_to customer_portal_path, flash: { success: "#{format('%.2f', pi.amount / 100.0)} #{pi.currency.upcase} is authorized and held on your card. " \
+                                                        "It is taken when you click Confirm payment below, or when #{@vendor.name.presence || 'the business'} captures it." }
     elsif pi.status == "processing"
       redirect_to customer_portal_path, notice: "Your payment is processing."
     else
       redirect_to customer_portal_path, alert: "The payment was not completed. Your card was not charged."
     end
+  rescue Stripe::StripeError => e
+    redirect_to customer_portal_path, alert: e.message
+  end
+
+  # Confirm a payment this customer authorized with Pay now: the held money is taken.
+  def capture_payment
+    pi = Stripe::PaymentIntent.retrieve(params[:id].to_s, { stripe_account: @acct })
+    unless pi.customer == @profile.customer_id && pi.metadata["source"] == "customer_dashboard" && pi.status == "requires_capture"
+      return redirect_to(customer_portal_path, alert: "This payment can't be confirmed.")
+    end
+
+    res = Payments::CapturePaymentIntent.call(payment_intent_id: pi.id, stripe_account: @acct, idempotency_key: "capture-#{pi.id}")
+    return redirect_to(customer_portal_path, alert: res.message || "The payment could not be confirmed.") unless res.ok
+
+    @profile.update(last_payment_id: pi.id, last_payment_amount: pi.amount / 100.0,
+                    last_payment_currency: pi.currency, last_payment_date: Date.current)
+    redirect_to customer_portal_path, flash: { success: "Payment of #{format('%.2f', pi.amount / 100.0)} #{pi.currency.upcase} confirmed." }
   rescue Stripe::StripeError => e
     redirect_to customer_portal_path, alert: e.message
   end

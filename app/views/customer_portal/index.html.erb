@@ -52,6 +52,7 @@
                     <div id="portal-cvc" class="form-control" style="width: 100%; padding: 8px;"></div>
                   </div>
                   <div id="portal-error" role="alert" style="color: #c62828; margin-bottom: 10px;"></div>
+                  <p class="text-muted" style="font-size: 13px;">Pay now authorizes the amount on your card. It is taken when you click Confirm payment in My payments, or when the business captures it.</p>
                   <button id="portal-pay" type="submit" class="btn btn-info">Pay now</button>
                 </form>
               </div>
@@ -95,7 +96,7 @@
             <p>No payments yet.</p>
           <% else %>
             <table class="table table-bordered table-striped">
-              <thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Status</th></tr></thead>
+              <thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Status</th><th></th></tr></thead>
               <tbody>
                 <% @payments.each do |pi| %>
                   <% refunded = pi.latest_charge&.amount_refunded.to_i %>
@@ -107,8 +108,15 @@
                       <% if refunded >= pi.amount %>Refunded
                       <% elsif refunded > 0 %>Partly refunded
                       <% elsif pi.status == "succeeded" %>Paid
-                      <% elsif pi.status == "requires_capture" %>Authorized
+                      <% elsif pi.status == "requires_capture" %>Authorized (held on card)
                       <% else %>Processing<% end %>
+                    </td>
+                    <td>
+                      <% if pi.status == "requires_capture" && pi.metadata["source"] == "customer_dashboard" %>
+                        <%= button_to "Confirm payment", customer_portal_capture_path(pi.id), method: :post, class: "btn btn-info btn-sm",
+                              form: { data: { turbolinks: false } },
+                              data: { confirm: "Take #{number_with_precision(pi.amount / 100.0, precision: 2)} #{pi.currency.upcase} from your card now?" } %>
+                      <% end %>
                     </td>
                   </tr>
                 <% end %>
@@ -176,7 +184,7 @@
             payment_method_options: { card: { cvc: cvc } }
           });
           var intent = result.paymentIntent || (result.error && result.error.payment_intent);
-          if (intent && (intent.status === "succeeded" || intent.status === "processing")) return finish(intent.id);
+          if (intent && (intent.status === "succeeded" || intent.status === "processing" || intent.status === "requires_capture")) return finish(intent.id);
           fail(result.error ? result.error.message : "The payment was not completed. Please try again.");
         } catch (error) {
           fail(error instanceof SyntaxError || !error.message ? "Something went wrong. Please refresh the page and try again." : error.message);

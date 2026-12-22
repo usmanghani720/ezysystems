@@ -1,0 +1,42 @@
+<div class="content-wrapper tables-data-page">
+  <section class="content-header">
+    <h1>Held payments</h1>
+  </section>
+  <section class="content">
+    <%= render "/layouts/alerts" %>
+    <div class="box">
+      <div class="box-body table-responsive">
+        <p class="text-muted">Payments authorized on a card but not taken yet. Capture takes the money (leave the amount blank for all of it);
+          Release cancels the hold. Banks release holds on their own after about 7 days.</p>
+        <% if @held.empty? %>
+          <p>No payments on hold.</p>
+        <% else %>
+          <table class="table table-bordered table-striped">
+            <thead><tr><th>Date</th><th>Customer</th><th>Description</th><th>Held</th><th>From</th><th></th></tr></thead>
+            <tbody>
+              <% @held.each do |pi| %>
+                <% customer = @customers[pi.customer] %>
+                <tr>
+                  <td><%= Time.at(pi.created).strftime("%b %d, %Y %H:%M") %></td>
+                  <td><%= customer&.name || pi.customer || "-" %></td>
+                  <td><%= pi.description.presence || "-" %></td>
+                  <td><%= number_with_precision(pi.amount_capturable / 100.0, precision: 2, delimiter: ",") %> <%= pi.currency.upcase %></td>
+                  <td><%= pi.metadata["source"] == "customer_dashboard" ? "Customer (Pay now)" : "You" %></td>
+                  <td style="white-space: nowrap;">
+                    <%= form_with url: capture_held_payment_path(pi.id), method: :post, local: true, style: "display: inline-flex; gap: 6px; margin-bottom: 6px;" do %>
+                      <%= text_field_tag :amount, nil, class: "form-control input-sm", style: "width: 110px;", placeholder: "Amount (all)" %>
+                      <%= submit_tag "Capture", class: "btn btn-info btn-sm",
+                            data: { confirm: "Capture this payment? Leave the amount blank to take all #{number_with_precision(pi.amount_capturable / 100.0, precision: 2)} #{pi.currency.upcase}." } %>
+                    <% end %>
+                    <%= button_to "Release", release_held_payment_path(pi.id), method: :post, class: "btn btn-default btn-sm",
+                          data: { confirm: "Release this hold? Nothing will be taken from the card." } %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        <% end %>
+      </div>
+    </div>
+  </section>
+</div>
