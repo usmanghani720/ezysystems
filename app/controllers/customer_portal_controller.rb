@@ -135,6 +135,12 @@ class CustomerPortalController < ApplicationController
     redirect_to customer_portal_path, alert: e.message
   end
 
+  # The note shared with the vendor (also saved together with a new card)
+  def note
+    @profile.update!(note: params[:note].to_s.strip.first(1000))
+    redirect_to customer_portal_path, notice: "Note saved."
+  end
+
   # Confirm a payment this customer authorized with Pay now: the held money is taken.
   def capture_payment
     pi = Stripe::PaymentIntent.retrieve(params[:id].to_s, { stripe_account: @acct })

@@ -38,13 +38,20 @@ class CustomerInvitesController < ApplicationController
     return redirect_to(customer_invite_path(params[:token]), alert: res.message) unless res.ok
 
     @customer.update!(Payments::CardSetup.card_fields(res.payment_method).merge(customer_card_url: nil))
-    if session.key?(note_key)
-      @customer.update!(note: session.delete(note_key))
-      @note_saved = true
-    end
-    render :saved
+    @customer.update!(note: session.delete(note_key)) if session.key?(note_key)
+    redirect_to customer_invite_done_path(params[:token])
   rescue Stripe::StripeError => e
     redirect_to customer_invite_path(params[:token]), alert: e.message
+  end
+
+  # The "Card saved" page: shows the saved card and lets the vendor or the customer add or change the note.
+  def done
+    render :saved
+  end
+
+  def note
+    @customer.update!(note: params[:note].to_s.strip.first(1000))
+    redirect_to customer_invite_done_path(params[:token]), notice: "Note saved."
   end
 
   private

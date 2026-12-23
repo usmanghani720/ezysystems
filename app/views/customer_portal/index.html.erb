@@ -29,6 +29,13 @@
                 <p>No card saved yet.</p>
                 <%= link_to "Add card", customer_portal_card_path, class: "btn btn-info", data: { turbolinks: false } %>
               <% end %>
+              <%= form_with url: customer_portal_note_path, method: :post, local: true, style: "margin-top: 15px;" do %>
+                <div class="form-group">
+                  <label for="note">Note <small style="font-weight: normal; color: #777;">(optional)</small></label>
+                  <%= text_area_tag :note, @profile.note, id: "note", class: "form-control", rows: 3, maxlength: 1000 %>
+                </div>
+                <%= submit_tag "Save note", class: "btn btn-default" %>
+              <% end %>
             </div>
           </div>
         </div>

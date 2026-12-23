@@ -104,6 +104,7 @@ Rails.application.routes.draw do
   post "/my/payments",          to: "customer_portal#create_payment",   as: :customer_portal_payments
   get  "/my/payments/complete", to: "customer_portal#payment_complete", as: :customer_portal_payment_complete
   post "/my/payments/:id/capture", to: "customer_portal#capture_payment", as: :customer_portal_capture
+  post "/my/note",              to: "customer_portal#note",             as: :customer_portal_note
 
   # Vendor: payments authorized but not captured yet
   get  "/held_payments",             to: "held_payments#index",   as: :held_payments
@@ -115,6 +116,8 @@ Rails.application.routes.draw do
   get  "/invite/:token",            to: "customer_invites#show",        as: :customer_invite
   post "/invite/:token/intent",     to: "customer_invites#intent",      as: :customer_invite_intent
   get  "/invite/:token/saved",      to: "customer_invites#saved",       as: :customer_invite_saved
+  get  "/invite/:token/done",       to: "customer_invites#done",        as: :customer_invite_done
+  post "/invite/:token/note",       to: "customer_invites#note",        as: :customer_invite_note
   get  "/pay/:token",               to: "payment_links#show",           as: :payment_link
   post "/pay/:token/intent",        to: "payment_links#intent",         as: :payment_link_intent
   get  "/pay/:token/complete",      to: "payment_links#complete",       as: :payment_link_complete

@@ -1,9 +1,23 @@
 <div style="max-width: 480px; margin: 60px auto; padding: 0 15px; text-align: center;">
-  <h2>Card saved</h2>
-  <p>The <%= @customer.brand.to_s.titleize %> ending in <strong><%= @customer.last4 %></strong> is saved for
-    <strong><%= @customer.name %></strong>. You can close this page.</p>
-  <% if @note_saved %>
-    <p>Note: <%= @customer.note.presence || "(empty)" %></p>
-    <% if vendor_view? %><%= link_to "Back to customers", customers_path %><% end %>
+  <% if @customer.last4.present? %>
+    <h2>Card saved</h2>
+    <p>The <%= @customer.brand.to_s.titleize %> ending in <strong><%= @customer.last4 %></strong> is saved for
+      <strong><%= @customer.name %></strong>.</p>
+  <% else %>
+    <h2>Add a card</h2>
+    <p>No card is saved for <strong><%= @customer.name %></strong> yet. <%= link_to "Add a card", customer_invite_path(params[:token]) %></p>
   <% end %>
+  <%= render "/layouts/alerts" %>
+
+  <%= form_with url: customer_invite_note_path(params[:token]), method: :post, local: true, style: "text-align: left; margin-top: 20px;" do %>
+    <div class="form-group">
+      <label for="note">Note <small style="font-weight: normal; color: #777;"><%= vendor_view? ? "(the customer can see and change this note)" : "(optional)" %></small></label>
+      <%= text_area_tag :note, @customer.note, id: "note", class: "form-control", rows: 3, maxlength: 1000 %>
+    </div>
+    <%= submit_tag "Save note", class: "btn btn-info" %>
+  <% end %>
+
+  <p style="margin-top: 20px;">
+    <% if vendor_view? %><%= link_to "Back to customers", customers_path %><% else %>You can close this page.<% end %>
+  </p>
 </div>
