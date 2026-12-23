@@ -16,8 +16,8 @@ class CustomerInvitesController < ApplicationController
   end
 
   def intent
-    # The internal note is saved with the card (in "saved", after the bank has confirmed if it asks)
-    session[note_key] = params[:note].to_s.strip.first(1000) if note_allowed? && params.key?(:note)
+    # The customer's note is saved with the card (in "saved", after the bank has confirmed if it asks)
+    session[note_key] = params[:note].to_s.strip.first(1000) if params.key?(:note)
     if card_submitted?
       return render_card_result(Payments::OnSiteCard.setup(
         params: params, customer_id: @customer.customer_id, stripe_account: @acct,
@@ -38,7 +38,7 @@ class CustomerInvitesController < ApplicationController
     return redirect_to(customer_invite_path(params[:token]), alert: res.message) unless res.ok
 
     @customer.update!(Payments::CardSetup.card_fields(res.payment_method).merge(customer_card_url: nil))
-    if note_allowed? && session.key?(note_key)
+    if session.key?(note_key)
       @customer.update!(note: session.delete(note_key))
       @note_saved = true
     end
@@ -49,11 +49,12 @@ class CustomerInvitesController < ApplicationController
 
   private
 
-  # The vendor's internal note about this customer: only that vendor (or an admin), logged in, sees or changes it here.
-  def note_allowed?
+  # The customer's note is shared: whoever uses the card link (customer or vendor) sees and updates it.
+  # This is the vendor, or an admin, looking at the page.
+  def vendor_view?
     user_signed_in? && (current_user.admin? || current_user.id == @customer.user_id)
   end
-  helper_method :note_allowed?
+  helper_method :vendor_view?
 
   def note_key
     "card_note_#{@customer.id}"

@@ -4,6 +4,6 @@
     <strong><%= @customer.name %></strong>. You can close this page.</p>
   <% if @note_saved %>
     <p>Note: <%= @customer.note.presence || "(empty)" %></p>
-    <%= link_to "Back to customers", customers_path %>
+    <% if vendor_view? %><%= link_to "Back to customers", customers_path %><% end %>
   <% end %>
 </div>

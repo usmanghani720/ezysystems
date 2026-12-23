@@ -46,7 +46,7 @@
     <% end %>
     <% unless local_assigns[:note].nil? %>
       <div class="form-group">
-        <label>Internal note <small style="font-weight: normal; color: #777;">(only you see this)</small></label>
+        <label>Note <small style="font-weight: normal; color: #777;"><%= local_assigns[:note_shared_hint] ? "(the customer can see and change this note)" : "(optional)" %></small></label>
         <textarea data-note class="form-control" rows="3" maxlength="1000"><%= note %></textarea>
       </div>
     <% end %>

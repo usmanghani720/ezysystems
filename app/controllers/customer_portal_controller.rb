@@ -43,6 +43,8 @@ class CustomerPortalController < ApplicationController
   end
 
   def card_intent
+    # The note is saved with the card (in card_saved, after the bank has confirmed if it asks)
+    session[card_note_key] = params[:note].to_s.strip.first(1000) if params.key?(:note)
     if card_submitted?
       return render_card_result(Payments::OnSiteCard.setup(
         params: params, customer_id: @profile.customer_id, stripe_account: @acct,
@@ -66,6 +68,7 @@ class CustomerPortalController < ApplicationController
     end
 
     @profile.update!(Payments::CardSetup.card_fields(res.payment_method).merge(customer_card_url: nil))
+    @profile.update!(note: session.delete(card_note_key)) if session.key?(card_note_key)
     redirect_to customer_portal_path, notice: "Your card has been saved."
   rescue Stripe::StripeError => e
     redirect_to customer_portal_card_path, alert: e.message
@@ -150,6 +153,10 @@ class CustomerPortalController < ApplicationController
   end
 
   private
+
+  def card_note_key
+    "card_note_#{@profile.id}"
+  end
 
   def require_customer!
     redirect_to authenticated_root_path, alert: "This page is only for customers." unless current_user.customer?
