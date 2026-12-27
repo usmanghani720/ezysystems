@@ -10,6 +10,7 @@ any script without one to see the list.
 | bizeross | bizeross.com  | usman-515106     | bayoudigital-web |
 | omnizord | omnizord.com  | omnizord         | bayoudigital-web |
 | octarinous | octarinous.com | octarinous       | bayoudigital-web |
+| xpertizier | xpertizier.com | xpertizier       | bayoudigital-web |
 
 ## Everyday
 
