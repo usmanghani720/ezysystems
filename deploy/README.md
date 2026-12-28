@@ -11,6 +11,7 @@ any script without one to see the list.
 | omnizord | omnizord.com  | omnizord         | bayoudigital-web |
 | octarinous | octarinous.com | octarinous       | bayoudigital-web |
 | xpertizier | xpertizier.com | xpertizier       | bayoudigital-web |
+| nocticloud | nocticloud.com | nocticloud       | bayoudigital-web |
 
 ## Everyday
 
