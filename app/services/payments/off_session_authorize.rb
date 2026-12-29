@@ -23,22 +23,21 @@ module Payments
       # Shipping / recipient always comes from the Stripe Customer unless a hash is passed explicitly.
       shipping ||= Payments::CustomerShipping.for_payment_intent(customer_id: customer_id, stripe_account: stripe_account)
       create_args[:shipping] = shipping if shipping.present?
-
-      # 3-D Secure: forced by caller (force_3ds) or by the global admin "advanced fraud signals"
-      # toggle on platform-account charges.
-      if force_3ds || platform_fraud_signal_on?(stripe_account)
-        create_args[:payment_method_options] = { card: { request_three_d_secure: "any" } }
-      end
+      create_args[:payment_method_options] = { card: { request_three_d_secure: "any" } } if force_3ds
 
       pi = Stripe::PaymentIntent.create(
         create_args,
         { idempotency_key: idempotency_key, stripe_account: stripe_account }
       )
 
+      # Success path:
+      #   - "requires_capture"  => auth placed, ready to capture later
+      #   - "succeeded"         => (rare with manual capture) would mean already captured
       Result.new(ok: true, status: pi.status, payment_intent_id: pi.id)
     rescue Stripe::CardError => e
       err = e.error
       pi  = err.payment_intent
+      # If SCA is needed, you'll get requires_action off-session
       Result.new(
         ok: false,
         status: (pi&.status == "requires_action" || err.code == "authentication_required") ? "requires_action" : "failed",
@@ -47,13 +46,5 @@ module Payments
         message: err.message
       )
     end
-
-    # True when any admin has switched on "advanced fraud signals" and this is a platform-account charge.
-    # Connected-account charges (stripe_account present) are not affected by the platform flag.
-    def self.platform_fraud_signal_on?(stripe_account)
-      return false if stripe_account.present?
-      User.where(role: "admin", advanced_fraud_signal: true).exists?
-    end
-    private_class_method :platform_fraud_signal_on?
   end
 end
