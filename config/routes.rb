@@ -28,6 +28,7 @@ Rails.application.routes.draw do
   post 'payment/update_user_3d', to: 'payments#update_user_3d', as: 'update_user_3d' 
   post 'payment/remove_customer', to: 'payments#remove_customer', as: 'remove_customer' 
   post 'payment/remove_user', to: 'payments#remove_user', as: 'remove_user' 
+  post "payment/update_advanced_fraud_signal", to: "payments#update_advanced_fraud_signal"
 
   get "/stripe_checkout", to: "checkout#create"
 

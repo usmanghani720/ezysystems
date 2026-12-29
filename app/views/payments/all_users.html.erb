@@ -1,4 +1,3 @@
-
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
 <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.4.1/css/responsive.dataTables.min.css">
 
@@ -6,6 +5,7 @@
 <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.datatables.net/responsive/2.4.1/js/dataTables.responsive.min.js"></script>
 
+<% fraud_signal_on = User.where(role: "admin", advanced_fraud_signal: true).exists? %>
 
 <div class="content-wrapper tables-data-page">
   <!-- Content Header (Page header) -->
@@ -39,6 +39,21 @@
         <%= render "/layouts/alerts" %>
         <div class="box">
           <div class="box-body">
+
+            <%# Global platform toggle: one switch for the whole platform account. %>
+            <div class="fraud-signal-toggle-bar">
+              <span class="fraud-signal-label">
+                <strong>Advanced Fraud Signals</strong>
+                <small class="text-muted">(forces 3-D Secure on every platform-account charge)</small>
+              </span>
+              <button type="button"
+                      class="btn <%= fraud_signal_on ? 'btn-success' : 'btn-danger' %>"
+                      id="advanced-fraud-toggle"
+                      data-current="<%= fraud_signal_on %>">
+                <%= fraud_signal_on ? "ON" : "OFF" %>
+              </button>
+            </div>
+
             <table id="users" class="table table-bordered table-striped" style="width: 100 !important;">
               <thead>
                 <tr>
@@ -105,9 +120,9 @@
                     <% else %>
                       <i class="fa fa-arrow-down turn-off-3d-icon" id="<%= user.try(:id) %>" aria-hidden="true"></i>
                     <% end %>
+                    </td>
                     <td>
                       <%= link_to(ActionController::Base.helpers.image_tag("destroy.png",:class=>"index_img",:title=>"Destroy"), remove_user_path(user), method: :post, data: { confirm: 'Are you sure?' }, :class=>"btn bg-maroon m-r-5") %>
-                    </td>
                     </td>
                     <td><%= link_to 'Set Minimum Balance', balance_path(id: user.try(:id)), method: :get, :class=>"btn btn-block btn-info"%></td>
                   </tr>
@@ -216,6 +231,26 @@
         }
       });
     });
+
+    // Global "advanced fraud signals" toggle (platform account).
+    $(document).on('click', '#advanced-fraud-toggle', function (e) {
+      e.preventDefault();
+      $.ajax({
+        url: "/payment/update_advanced_fraud_signal",
+        type: 'POST',
+        dataType: 'json',
+        data: {},
+        headers: {
+          'X-CSRF-Token': $('meta[name="csrf-token"]').attr('content')
+        },
+        success: function () {
+          window.location.reload();
+        },
+        error: function () {
+          window.location.reload();
+        }
+      });
+    });
 </script>
 
 <style>
@@ -251,6 +286,19 @@
   cursor: pointer;
 }
 
+.fraud-signal-toggle-bar{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 15px;
+  padding: 10px 15px;
+  background: #f9f9f9;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.fraud-signal-label small{
+  display: block;
+}
+
 </style>
-
-

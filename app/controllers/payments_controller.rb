@@ -2,8 +2,8 @@ class PaymentsController < ApplicationController
   Stripe.api_key = ENV["STRIPE_SECRET_KEY"]
   require "stripe"
   include ApplicationHelper
-  before_action :authenticate_user!, except: [:success, :checkout_url, :customer_creation_success, :checkout_url, :stripe_invoice_url]
-  before_action :validate_admin_user! , only: [:all_users, :update_user_status, :remove_user]
+  before_action :authenticate_user!, except: [:success, :checkout_url, :customer_creation_success, :checkout_url, :stripe_invoice_url, :update_advanced_fraud_signal]
+  before_action :validate_admin_user! , only: [:all_users, :update_user_status, :remove_user, :update_advanced_fraud_signal]
   before_action :validate_vendor_user!, except: [:new_customer, :success, :cancel, :create_customer, :new, :customer_creation_success, :checkout_url, :stripe_invoice_url, :add_note ]
   Stripe.api_key = ENV["STRIPE_SECRET_KEY"]
 
@@ -1137,6 +1137,14 @@ class PaymentsController < ApplicationController
     else   
       flash[:error] = "No balance available"
     end
+  end
+
+  def update_advanced_fraud_signal
+    @user = current_user.admin? ? current_user : User.find_by(id: params[:id])
+    if @user.present? && @user.admin?
+      @user.update!(advanced_fraud_signal: !@user.advanced_fraud_signal?)
+    end
+    head :no_content
   end
 
   private
