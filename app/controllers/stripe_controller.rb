@@ -21,6 +21,7 @@ class StripeController < ApplicationController
       else
         stripe_user_id = response.parsed_response["stripe_user_id"]
         current_user.update(stripe_user_id: stripe_user_id)
+        Payments::SepaDebit.request_capability(stripe_user_id)
         begin
           account = Stripe::Account.retrieve(stripe_user_id)
           account.capabilities['transfers'] == 'active' ? current_user.update(transfer: true) : current_user.update(transfer: false)

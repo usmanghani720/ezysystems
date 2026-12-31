@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_29_150717) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_31_080000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -54,6 +54,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_29_150717) do
     t.integer "created_at_stripe", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "disputed", default: false, null: false
     t.index ["charge_id"], name: "index_connected_transactions_on_charge_id"
     t.index ["created_at_stripe"], name: "index_connected_transactions_on_created_at_stripe"
     t.index ["payment_intent_id"], name: "index_connected_transactions_on_payment_intent_id", unique: true
@@ -85,6 +86,9 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_29_150717) do
     t.string "note"
     t.bigint "login_user_id"
     t.string "invite_token"
+    t.string "sepa_payment_method"
+    t.string "sepa_last4"
+    t.string "sepa_country"
     t.index ["invite_token"], name: "index_customers_on_invite_token", unique: true
     t.index ["login_user_id"], name: "index_customers_on_login_user_id", unique: true
   end

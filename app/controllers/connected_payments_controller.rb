@@ -164,6 +164,7 @@ class ConnectedPaymentsController < ApplicationController
       stripe_account: t.stripe_account_id,
       charge_id: t.charge_id,
       refunded: t.refunded,
+      disputed: t.disputed,
       amount_refunded: t.amount_refunded
     }
   end

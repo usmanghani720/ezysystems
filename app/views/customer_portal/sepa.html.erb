@@ -1,0 +1,133 @@
+<div class="content-wrapper tables-data-page">
+  <section class="content-header">
+    <h1>Pay with SEPA</h1>
+  </section>
+  <section class="content">
+    <%= render "/layouts/alerts" %>
+
+    <% if @show_bank_form %>
+      <div class="box box-primary">
+        <div class="box-header with-border"><h3 class="box-title"><%= @bank_saved ? "Change bank account" : "Add your bank account" %></h3></div>
+        <div class="box-body">
+          <p>Your bank account is saved securely with Stripe for payments to <strong><%= @vendor.name.presence || @vendor.email %></strong>.
+            <% if @bank_saved %>It replaces the account ending in <%= @profile.sepa_last4 %>.<% end %></p>
+          <form id="sepa-bank-form">
+            <%# Stripe's own form: name, email, IBAN and the debit authorization text %>
+            <div id="sepa-bank-element" style="margin-bottom: 15px;"></div>
+            <div id="sepa-bank-error" role="alert" style="color: #c62828; margin-bottom: 10px;"></div>
+            <button id="sepa-bank-save" type="submit" class="btn btn-info">Save bank account</button>
+          </form>
+          <p style="margin-top: 15px;"><%= link_to "Cancel", (@bank_saved ? customer_portal_sepa_path : customer_portal_path), data: { turbolinks: false } %></p>
+        </div>
+      </div>
+    <% else %>
+      <div class="row">
+        <div class="col-md-4">
+          <div class="box box-primary">
+            <div class="box-header with-border"><h3 class="box-title">Saved bank account</h3></div>
+            <div class="box-body">
+              <p>Account ending in <strong><%= @profile.sepa_last4 %></strong><%= " (#{@profile.sepa_country})" if @profile.sepa_country.present? %></p>
+              <%= link_to "Change bank account", customer_portal_sepa_path(change: 1), class: "btn btn-default", data: { turbolinks: false } %>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-8">
+          <div class="box box-primary">
+            <div class="box-header with-border"><h3 class="box-title">Make a payment to <%= @vendor.name.presence || @vendor.email %></h3></div>
+            <div class="box-body">
+              <form id="sepa-payment-form">
+                <div class="form-group">
+                  <label for="sepa-amount">Amount (EUR)</label>
+                  <input id="sepa-amount" type="number" min="0.50" max="10000" step="0.01" class="form-control" style="width: 100%" placeholder="0.00" required>
+                </div>
+                <div class="form-group">
+                  <label for="sepa-description">Description (optional)</label>
+                  <input id="sepa-description" type="text" maxlength="500" class="form-control" style="width: 100%" placeholder="What is this payment for?">
+                </div>
+                <div id="sepa-payment-error" role="alert" style="color: #c62828; margin-bottom: 10px;"></div>
+                <p class="text-muted" style="font-size: 13px;">The amount is taken from your bank account. It shows as Processing in My payments until your bank confirms it, usually in about 6 business days.</p>
+                <button id="sepa-pay" type="submit" class="btn btn-info">Pay with SEPA</button>
+              </form>
+              <p style="margin-top: 15px;"><%= link_to "Back to dashboard", customer_portal_path, data: { turbolinks: false } %></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </section>
+</div>
+
+<script>
+  (function () {
+    var GENERIC = "Something went wrong. Please refresh the page and try again.";
+
+    async function post(url, body) {
+      var token = document.querySelector('meta[name="csrf-token"]');
+      var response = await fetch(url, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "Accept": "application/json", "X-CSRF-Token": token ? token.content : "" },
+        body: JSON.stringify(body)
+      });
+      var data = await response.json().catch(function () { return {}; });
+      return { ok: response.ok, status: response.status, data: data };
+    }
+
+    // Runs work() once per submit; work returns an error message, or nothing when the page is about to change.
+    function onSubmit(form, button, errorBox, work) {
+      if (!form || form.dataset.ready) return;
+      form.dataset.ready = "1";
+      var label = button.textContent;
+      form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        if (button.disabled) return;
+        errorBox.textContent = "";
+        button.disabled = true;
+        button.textContent = "Processing...";
+        var message;
+        try { message = await work(); } catch (error) { message = GENERIC; }
+        if (!message) return;
+        errorBox.textContent = message;
+        button.disabled = false;
+        button.textContent = label;
+      });
+    }
+
+    <% if @show_bank_form %>
+      var stripe = Stripe(<%= raw json_escape(ENV["STRIPE_PUBLISHABLE_KEY"].to_json) %>, { stripeAccount: <%= raw json_escape(@acct.to_json) %> });
+      var elements = stripe.elements({ mode: "setup", currency: "eur", paymentMethodTypes: ["sepa_debit"] });
+      elements.create("payment", <%= raw json_escape({
+        business: ({ name: @vendor.name } if @vendor.name.present?),
+        defaultValues: { billingDetails: { name: @profile.name.to_s, email: (@profile.email.presence || current_user.email) } }
+      }.compact.to_json) %>).mount("#sepa-bank-element");
+
+      onSubmit(document.getElementById("sepa-bank-form"), document.getElementById("sepa-bank-save"), document.getElementById("sepa-bank-error"), async function () {
+        var checked = await elements.submit();
+        if (checked.error) return checked.error.message;
+        var intent = await post("<%= customer_portal_sepa_intent_path %>", {});
+        if (!intent.ok) return intent.data.error || GENERIC;
+        var result = await stripe.confirmSetup({
+          elements: elements,
+          clientSecret: intent.data.client_secret,
+          confirmParams: { return_url: "<%= customer_portal_sepa_saved_url %>" }
+        });
+        return result.error && (result.error.message || GENERIC); // no error: Stripe is opening return_url
+      });
+    <% else %>
+      var amount = document.getElementById("sepa-amount");
+      var description = document.getElementById("sepa-description");
+      var pending = null; // { key, id }: repeating the same payment sends the same id, so it can't be debited twice
+
+      onSubmit(document.getElementById("sepa-payment-form"), document.getElementById("sepa-pay"), document.getElementById("sepa-payment-error"), async function () {
+        var key = amount.value + "|" + description.value;
+        if (!pending || pending.key !== key) {
+          pending = { key: key, id: Date.now().toString(36) + "-" + Math.random().toString(36).slice(2) };
+        }
+        var result = await post("<%= customer_portal_sepa_payments_path %>", { amount: amount.value, description: description.value, request_id: pending.id });
+        if (result.ok || result.status === 422) pending = null; // a definite answer: the next press is a new payment
+        if (!result.ok) return result.data.error || GENERIC;
+        window.location = result.data.next_url;
+      });
+    <% end %>
+  })();
+</script>

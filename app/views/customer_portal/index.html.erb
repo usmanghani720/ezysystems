@@ -38,6 +38,19 @@
               <% end %>
             </div>
           </div>
+          <% if @sepa_available %>
+            <div class="box box-primary">
+              <div class="box-header with-border"><h3 class="box-title">Pay with SEPA</h3></div>
+              <div class="box-body">
+                <% if @profile.sepa_payment_method.present? %>
+                  <p>Bank account ending in <strong><%= @profile.sepa_last4 %></strong></p>
+                <% else %>
+                  <p>Pay in EUR from your bank account.</p>
+                <% end %>
+                <%= link_to "Pay with SEPA", customer_portal_sepa_path, class: "btn btn-info", data: { turbolinks: false } %>
+              </div>
+            </div>
+          <% end %>
         </div>
 
         <% if @profile.payment_method.present? %>
@@ -112,7 +125,9 @@
                     <td><%= pi.description.presence || "-" %></td>
                     <td><%= number_with_precision(pi.amount / 100.0, precision: 2, delimiter: ",") %> <%= pi.currency.upcase %></td>
                     <td>
-                      <% if refunded >= pi.amount %>Refunded
+                      <% if failed_sepa_payment?(pi) %>Failed<%= ": #{pi.latest_charge.failure_message}" if pi.latest_charge.failure_message.present? %>
+                      <% elsif pi.latest_charge&.disputed && Payments::SepaDebit.label(pi.latest_charge) %>Reversed by your bank
+                      <% elsif refunded >= pi.amount %>Refunded
                       <% elsif refunded > 0 %>Partly refunded
                       <% elsif pi.status == "succeeded" %>Paid
                       <% elsif pi.status == "requires_capture" %>Authorized (held on card)

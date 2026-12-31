@@ -37,13 +37,23 @@ class StripeWebhooksController < ApplicationController
     # ------------------------------------------------------------------
     # NEW LEDGER LOGIC: Keep ConnectedTransaction in sync
     # ------------------------------------------------------------------
-    when "payment_intent.succeeded",
+    when "payment_intent.processing", # SEPA: submitted, the bank confirms in about 6 business days
+         "payment_intent.succeeded",
          "payment_intent.payment_failed",
          "payment_intent.canceled"
       upsert_connected_transaction_from_payment_intent!(
         payment_intent_id: event.data.object.id,
         connected_acct_id: connected_acct_id
       )
+
+    # The customer's bank took a payment back
+    when "charge.dispute.created"
+      if event.data.object.payment_intent.present?
+        upsert_connected_transaction_from_payment_intent!(
+          payment_intent_id: event.data.object.payment_intent,
+          connected_acct_id: connected_acct_id
+        )
+      end
 
     # ------------------------------------------------------------------
     # Save the shipping address collected in any Checkout onto the Customer
@@ -99,7 +109,8 @@ class StripeWebhooksController < ApplicationController
 
     charge = pi.latest_charge
     pm     = pi.payment_method
-    card   = pm&.card
+    card   = pm && pm["card"]
+    sepa   = Payments::SepaDebit.label(charge)
 
     ConnectedTransaction.upsert(
       {
@@ -112,7 +123,8 @@ class StripeWebhooksController < ApplicationController
         status: pi.status,
 
         customer_email: (pi.customer&.respond_to?(:email) ? pi.customer.email : nil),
-        payment_method_label: (card ? "#{card.brand&.upcase} •••• #{card.last4}" : nil),
+        payment_method_label: (card ? "#{card.brand&.upcase} •••• #{card.last4}" : sepa),
+        disputed: (sepa && charge.disputed) || false,
 
         refunded: (charge ? (charge.refunded || charge.amount_refunded.to_i > 0) : false),
         amount_refunded: (charge ? charge.amount_refunded.to_i : 0),

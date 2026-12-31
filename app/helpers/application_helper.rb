@@ -42,6 +42,11 @@ module ApplicationHelper
     intents.data.find { |pi| pi.status == 'succeeded' }
   end
 
+  # A SEPA payment the bank refused days later. (An unfinished card payment has the same status, but no SEPA charge.)
+  def failed_sepa_payment?(pi)
+    pi.status == "requires_payment_method" && Payments::SepaDebit.label(pi.latest_charge).present?
+  end
+
   def format_amount(amount, currency)
     "#{(amount / 100.0).round(2)} #{currency.upcase}"
   end
@@ -105,6 +110,7 @@ module ApplicationHelper
         requested_capabilities: ['card_payments', 'transfers']
       })
       user.update(stripe_user_id: connected_account.id)
+      Payments::SepaDebit.request_capability(connected_account.id)
       account_link = Stripe::AccountLink.create({
         account: connected_account.id,
         refresh_url: authenticated_root_url,  # URL to redirect when the user needs to refresh

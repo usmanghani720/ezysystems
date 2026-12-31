@@ -74,7 +74,7 @@ namespace :stripe do
             begin
               ch   = pi.latest_charge
               pm   = pi.payment_method
-              card = pm&.card
+              card = pm && pm["card"]
   
               attrs = {
                 stripe_account_id: acct,
@@ -86,7 +86,7 @@ namespace :stripe do
                 status: pi.status,
   
                 customer_email: pi.customer&.respond_to?(:email) ? pi.customer.email : nil,
-                payment_method_label: card ? "#{card.brand&.upcase} •••• #{card.last4}" : nil,
+                payment_method_label: card ? "#{card.brand&.upcase} •••• #{card.last4}" : Payments::SepaDebit.label(ch),
   
                 refunded: ch ? (ch.refunded || ch.amount_refunded.to_i > 0) : false,
                 amount_refunded: ch ? ch.amount_refunded.to_i : 0,

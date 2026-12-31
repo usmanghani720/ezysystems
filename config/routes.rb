@@ -107,6 +107,12 @@ Rails.application.routes.draw do
   post "/my/payments/:id/capture", to: "customer_portal#capture_payment", as: :customer_portal_capture
   post "/my/note",              to: "customer_portal#note",             as: :customer_portal_note
 
+  # Customer dashboard: pay from a bank account (SEPA Direct Debit)
+  get  "/my/sepa",              to: "customer_portal#sepa",             as: :customer_portal_sepa
+  post "/my/sepa/intent",       to: "customer_portal#sepa_intent",      as: :customer_portal_sepa_intent
+  get  "/my/sepa/saved",        to: "customer_portal#sepa_saved",       as: :customer_portal_sepa_saved
+  post "/my/sepa/payments",     to: "customer_portal#sepa_payment",     as: :customer_portal_sepa_payments
+
   # Vendor: payments authorized but not captured yet
   get  "/held_payments",             to: "held_payments#index",   as: :held_payments
   post "/held_payments/:id/capture", to: "held_payments#capture", as: :capture_held_payment

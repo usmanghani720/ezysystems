@@ -56,14 +56,20 @@
                   <tr>
                     <td>
                       <strong>
-                        $<%= sprintf("%.2f", row[:amount].to_f / 100) %>
+                        <%= money_symbols[row[:currency].downcase] %><%= sprintf("%.2f", row[:amount].to_f / 100) %>
                       </strong>
                       <%= row[:currency] %>
                     </td>
                     <td><%= row[:customer] %></td>
                     <td>
                       <span class="label label-<%= row[:status] == 'succeeded' ? 'success' : 'default' %>">
-                        <%= row[:status].humanize %>
+                        <% if row[:disputed] %>
+                          Reversed by customer's bank
+                        <% elsif row[:status] == "requires_payment_method" && row[:payment_method].start_with?("SEPA") %>
+                          Failed
+                        <% else %>
+                          <%= row[:status].humanize %>
+                        <% end %>
                         <% if row[:status].humanize == "Requires capture" %>
                           <br />
                           <br />
@@ -76,7 +82,7 @@
                     <td><%= row[:created_at] %></td>
                     <td><%= row[:id] %></td>
                     <td>
-                      <% if row[:status] == "succeeded" && row[:charge_id].present? && !row[:refunded] %>
+                      <% if row[:status] == "succeeded" && row[:charge_id].present? && !row[:refunded] && !row[:disputed] %>
                         <%= button_to "Refund",
                           refund_connected_payment_path(row[:id], stripe_account: row[:stripe_account], status: @status, page: @page, limit: @limit),
                           method: :post,
